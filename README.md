@@ -13,7 +13,7 @@ Key Functionality:
 In Detail description:
 
 #Main Screen
-<img width="480" height="320" alt="Screen1" src="https://github.com/user-attachments/assets/339e7fcd-6e50-4598-8b9d-09f514d97e13" />
+<img width="480" height="320" alt="Screen1" src="docs/Screen1.png" />
 - The icon bar at the bottom shows every feature as a symbol button (from left to right): Power Off, Passkeys, Login data, Install, Keyboard, Mouse, Shortcuts, Scripts, Favourites, MP3 Player, OTA.
 - Login data and Install are placeholders for upcoming screens.
 - The icons are generated with `tools/gen_home_icons.py` (Pillow), which writes the `src/ui_img_*_s_png.c` files.
