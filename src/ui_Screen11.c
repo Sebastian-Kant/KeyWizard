@@ -8,6 +8,7 @@ lv_obj_t * ui_background11 = NULL;
 lv_obj_t * ui_Roller7 = NULL;
 lv_obj_t * ui_returnbutton11 = NULL;
 lv_obj_t * ui_loginicon = NULL;
+lv_obj_t * ui_loginlockicon = NULL;
 lv_obj_t * ui_loginpinpanel = NULL;
 lv_obj_t * ui_loginpinlabel = NULL;
 lv_obj_t * ui_loginenterbutton = NULL;
@@ -99,14 +100,22 @@ void ui_Screen11_screen_init(void)
     lv_obj_set_y(ui_returnbutton11, 125);
     lv_obj_set_align(ui_returnbutton11, LV_ALIGN_CENTER);
 
-    // small upper body icon, tells this screen apart from the passkeys screen
+    // small upper body icon (tells this screen apart from the passkeys screen) + lock state
     ui_loginicon = lv_img_create(ui_Screen11);
-    lv_img_set_src(ui_loginicon, &ui_img_login_s_png);
+    lv_img_set_src(ui_loginicon, &ui_img_login_xs_png);
     lv_obj_set_width(ui_loginicon, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_loginicon, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_loginicon, -135);
-    lv_obj_set_y(ui_loginicon, 118);
+    lv_obj_set_x(ui_loginicon, -153);
+    lv_obj_set_y(ui_loginicon, 120);
     lv_obj_set_align(ui_loginicon, LV_ALIGN_CENTER);
+
+    ui_loginlockicon = lv_img_create(ui_Screen11);
+    lv_img_set_src(ui_loginlockicon, &ui_img_lock_closed_xs_png);
+    lv_obj_set_width(ui_loginlockicon, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_loginlockicon, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_loginlockicon, -117);
+    lv_obj_set_y(ui_loginlockicon, 120);
+    lv_obj_set_align(ui_loginlockicon, LV_ALIGN_CENTER);
 
     ui_loginpinpanel = lv_obj_create(ui_Screen11);
     lv_obj_set_width(ui_loginpinpanel, 155);
@@ -188,6 +197,7 @@ void ui_Screen11_screen_destroy(void)
     ui_Roller7 = NULL;
     ui_returnbutton11 = NULL;
     ui_loginicon = NULL;
+    ui_loginlockicon = NULL;
     ui_loginpinpanel = NULL;
     ui_loginpinlabel = NULL;
     ui_loginenterbutton = NULL;

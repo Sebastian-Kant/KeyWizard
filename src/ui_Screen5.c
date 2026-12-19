@@ -9,6 +9,8 @@ lv_obj_t * ui_Screen5 = NULL;
 lv_obj_t * ui_background5 = NULL;
 lv_obj_t * ui_Roller3 = NULL;
 lv_obj_t * ui_returnbutton4 = NULL;
+lv_obj_t * ui_passkeysicon = NULL;
+lv_obj_t * ui_passkeyslockicon = NULL;
 lv_obj_t * ui_Panel4 = NULL;
 lv_obj_t * ui_pinlabel = NULL;
 lv_obj_t * ui_enterbutton2 = NULL;
@@ -89,6 +91,23 @@ void ui_Screen5_screen_init(void)
     lv_obj_set_x(ui_returnbutton4, -202);
     lv_obj_set_y(ui_returnbutton4, 125);
     lv_obj_set_align(ui_returnbutton4, LV_ALIGN_CENTER);
+
+    // key icon (like on the home screen) + lock state
+    ui_passkeysicon = lv_img_create(ui_Screen5);
+    lv_img_set_src(ui_passkeysicon, &ui_img_passkeys_xs_png);
+    lv_obj_set_width(ui_passkeysicon, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_passkeysicon, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_passkeysicon, -153);
+    lv_obj_set_y(ui_passkeysicon, 120);
+    lv_obj_set_align(ui_passkeysicon, LV_ALIGN_CENTER);
+
+    ui_passkeyslockicon = lv_img_create(ui_Screen5);
+    lv_img_set_src(ui_passkeyslockicon, &ui_img_lock_closed_xs_png);
+    lv_obj_set_width(ui_passkeyslockicon, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_passkeyslockicon, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_passkeyslockicon, -117);
+    lv_obj_set_y(ui_passkeyslockicon, 120);
+    lv_obj_set_align(ui_passkeyslockicon, LV_ALIGN_CENTER);
 
     ui_Panel4 = lv_obj_create(ui_Screen5);
     lv_obj_set_width(ui_Panel4, 155);
@@ -263,6 +282,8 @@ void ui_Screen5_screen_destroy(void)
     ui_background5 = NULL;
     ui_Roller3 = NULL;
     ui_returnbutton4 = NULL;
+    ui_passkeysicon = NULL;
+    ui_passkeyslockicon = NULL;
     ui_Panel4 = NULL;
     ui_pinlabel = NULL;
     ui_enterbutton2 = NULL;

@@ -15,10 +15,9 @@ import sys
 
 from PIL import Image, ImageDraw
 
-SIZE = 46                 # final icon size in px
+SIZE = 46                 # final icon size in px (set per icon in ICONS)
 GRID = 36                 # icons are designed on a 36x36 grid and scaled to SIZE
 SS = 8                    # supersampling factor
-C = SIZE * SS             # canvas size
 RED = (255, 16, 16)       # 0xFF1010, the KeyWizard red
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 
@@ -29,7 +28,7 @@ def s(v):
 
 
 def new():
-    im = Image.new("L", (C, C), 0)
+    im = Image.new("L", (SIZE * SS, SIZE * SS), 0)
     return im, ImageDraw.Draw(im)
 
 
@@ -193,18 +192,50 @@ def icon_ota():
     return im
 
 
+def lock_body(d):
+    rrect(d, (5, 18, 31, 35), 3.5)
+    erase_ellipse(d, (15.2, 21.7, 20.8, 27.3))
+    d.rectangle((s(16.7), s(24.5), s(19.3), s(31)), fill=0)
+
+
+def icon_lock_closed():
+    im, d = new()
+    lock_body(d)
+    d.arc((s(9.5), s(5), s(26.5), s(22)), start=180, end=360, fill=255, width=s(3.6))
+    d.rectangle((s(9.5), s(13.5), s(13.1), s(19)), fill=255)
+    d.rectangle((s(22.9), s(13.5), s(26.5), s(19)), fill=255)
+    return im
+
+
+def icon_lock_open():
+    """shackle lifted, left leg out of the body"""
+    im, d = new()
+    lock_body(d)
+    d.arc((s(9.5), s(0.5), s(26.5), s(17.5)), start=180, end=360, fill=255, width=s(3.6))
+    d.rectangle((s(9.5), s(9), s(13.1), s(12.5)), fill=255)
+    d.rectangle((s(22.9), s(9), s(26.5), s(19)), fill=255)
+    return im
+
+
+# (file name, drawing function, size in px)
 ICONS = [
-    ("poweroff_s", icon_power),
-    ("passkeys_s", icon_key),
-    ("login_s", icon_login),
-    ("install_s", icon_install),
-    ("keyboard_s", icon_keyboard),
-    ("mouse_s", icon_mouse),
-    ("shortcuts_s", icon_shortcuts),
-    ("scripts_s", icon_scripts),
-    ("favourites_s", icon_favourites),
-    ("player_s", icon_player),
-    ("ota_s", icon_ota),
+    # home screen icon bar
+    ("poweroff_s", icon_power, 46),
+    ("passkeys_s", icon_key, 46),
+    ("login_s", icon_login, 46),
+    ("install_s", icon_install, 46),
+    ("keyboard_s", icon_keyboard, 46),
+    ("mouse_s", icon_mouse, 46),
+    ("shortcuts_s", icon_shortcuts, 46),
+    ("scripts_s", icon_scripts, 46),
+    ("favourites_s", icon_favourites, 46),
+    ("player_s", icon_player, 46),
+    ("ota_s", icon_ota, 46),
+    # small status icons on the passkeys / login data screens
+    ("passkeys_xs", icon_key, 30),
+    ("login_xs", icon_login, 30),
+    ("lock_closed_xs", icon_lock_closed, 30),
+    ("lock_open_xs", icon_lock_open, 30),
 ]
 
 # --------------------------------------------------------------------------- output
@@ -239,7 +270,7 @@ def write_c(name, alpha):
     #define LV_ATTRIBUTE_MEM_ALIGN
 #endif
 
-// IMAGE DATA: {name} ({SIZE}x{SIZE}, home screen icon bar)
+// IMAGE DATA: {name} ({SIZE}x{SIZE})
 const LV_ATTRIBUTE_MEM_ALIGN uint8_t {var}_data[] = {{
 {chr(10).join(rows)}
 }};
@@ -259,16 +290,19 @@ const lv_img_dsc_t {var} = {{
 
 
 def main():
+    global SIZE
     previews = []
-    for name, fn in ICONS:
+    for name, fn, size in ICONS:
+        SIZE = size
         alpha = fn().resize((SIZE, SIZE), Image.LANCZOS)
         print("wrote", os.path.relpath(write_c(name, alpha)))
         previews.append(alpha)
     if "--preview" in sys.argv:
         pad = 8
-        out = Image.new("RGB", (len(previews) * (SIZE + pad) + pad, SIZE + 2 * pad), (0, 0, 0))
+        cell = max(a.width for a in previews)
+        out = Image.new("RGB", (len(previews) * (cell + pad) + pad, cell + 2 * pad), (0, 0, 0))
         for i, a in enumerate(previews):
-            out.paste(Image.new("RGB", (SIZE, SIZE), RED), (pad + i * (SIZE + pad), pad), a)
+            out.paste(Image.new("RGB", a.size, RED), (pad + i * (cell + pad), pad), a)
         out = out.resize((out.width * 4, out.height * 4), Image.NEAREST)
         out.save("icons_preview.png")
         print("wrote icons_preview.png")

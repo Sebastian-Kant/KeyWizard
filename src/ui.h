@@ -85,6 +85,10 @@ LV_IMG_DECLARE(ui_img_scripts_s_png);    // tools/gen_home_icons.py
 LV_IMG_DECLARE(ui_img_favourites_s_png);    // tools/gen_home_icons.py
 LV_IMG_DECLARE(ui_img_player_s_png);    // tools/gen_home_icons.py
 LV_IMG_DECLARE(ui_img_ota_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_passkeys_xs_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_login_xs_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_lock_closed_xs_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_lock_open_xs_png);    // tools/gen_home_icons.py
 
 // FONTS
 LV_FONT_DECLARE(ui_font_arrows30);

@@ -17,6 +17,7 @@ extern lv_obj_t * ui_Roller7;
 extern void ui_event_returnbutton11(lv_event_t * e);
 extern lv_obj_t * ui_returnbutton11;
 extern lv_obj_t * ui_loginicon;
+extern lv_obj_t * ui_loginlockicon;
 extern lv_obj_t * ui_loginpinpanel;
 extern lv_obj_t * ui_loginpinlabel;
 extern lv_obj_t * ui_loginenterbutton;

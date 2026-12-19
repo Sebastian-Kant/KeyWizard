@@ -405,6 +405,8 @@ extern lv_obj_t * ui_loginenterbutton;
 extern lv_obj_t * ui_loginenterlabel;
 extern lv_obj_t * ui_loginbackspacebutton;
 extern lv_obj_t * ui_logindigitbutton[10];
+extern lv_obj_t * ui_loginlockicon;
+extern lv_obj_t * ui_passkeyslockicon;
 
 //scripts
 extern lv_obj_t * ui_Roller4;
@@ -1847,6 +1849,20 @@ void login_enter_btn_cb(lv_event_t * e)
 
 // Home screen icon bar: "Install" has no screen yet.
 // The button is already in place; hook the new screen in here.
+// Lock icon on the passkeys and login data screens: open while the stored data is unlocked.
+void lock_icon_timer_cb(lv_timer_t * timer)
+{
+    static int shown = -1;   // -1 = not set yet
+    int state = (unlocked || kwconfig.isUnlocked()) ? 1 : 0;
+
+    if(state == shown) return;
+    shown = state;
+
+    const void * src = state ? (const void *)&ui_img_lock_open_xs_png : (const void *)&ui_img_lock_closed_xs_png;
+    lv_img_set_src(ui_passkeyslockicon, src);
+    lv_img_set_src(ui_loginlockicon, src);
+}
+
 void install_btn_event_cb(lv_event_t * e)
 {
     if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
@@ -2521,6 +2537,7 @@ void setup() {
   time_timer = lv_timer_create(time_timer_cb, 1000, NULL);
   lv_timer_create(battery_timer_cb, 5000, NULL);
   lv_timer_create(qmi_timer, 500, NULL);
+  lv_timer_create(lock_icon_timer_cb, 250, NULL);
   lv_chart_set_point_count(ui_spectrumchart, SPECTRUM_BARS);
   lv_chart_set_range(ui_spectrumchart, LV_CHART_AXIS_PRIMARY_Y, 0, 128);
   

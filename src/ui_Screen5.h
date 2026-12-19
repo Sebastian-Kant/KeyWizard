@@ -18,6 +18,8 @@ extern lv_obj_t * ui_background5;
 extern lv_obj_t * ui_Roller3;
 extern void ui_event_returnbutton4(lv_event_t * e);
 extern lv_obj_t * ui_returnbutton4;
+extern lv_obj_t * ui_passkeysicon;
+extern lv_obj_t * ui_passkeyslockicon;
 extern lv_obj_t * ui_Panel4;
 extern lv_obj_t * ui_pinlabel;
 extern lv_obj_t * ui_enterbutton2;

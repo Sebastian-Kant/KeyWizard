@@ -54,14 +54,16 @@ In Detail description:
 - Some media buttons that usually work on most systems.
 
 #Passkeys (Password Manager)
-<img width="480" height="320" alt="Screen5" src="https://github.com/user-attachments/assets/415bb067-aa1a-4b3c-aeea-d01ba0cf9ac5" />
+<img width="480" height="320" alt="Screen5" src="docs/Screen5.png" />
 - Allows entering a configured 6-digit-pin (via CLI).
+- The key and lock symbols at the bottom show the state: the lock is closed while the stored data is locked and opens once it has been unlocked with the pin.
 - Scroll to choose saved encrypted password strings (element in NVS consists of KEY and STRING/VALUE, KEY is visible in list to choose from, VALUE could be username\tpassword).
 - Pressing the Enter button triggers the decryption, which takes (for one time) about 20-30 seconds, and then prints VALUE to host.
 
 #Login Data
 <img width="480" height="320" alt="Screen11" src="docs/Screen11.png" />
 - Same layout and same 6-digit-pin as Passkeys (a pin entered on one of the two screens also counts for the other).
+- The small upper body symbol marks the screen, the lock next to it is open while the stored data is unlocked and closed while it is locked.
 - Every entry consists of a KEY (shown in the list), a user and a password, stored encrypted in its own NVS namespace.
 - Pressing the Enter button types: user, TAB, password, ENTER, e.g. for a Windows sign-in. User and password are typed exactly as stored.
 - Entries are managed with the desktop client (buttons "Add Login" / "Remove Login", KeyWizard has to be unlocked) or via CLI:
