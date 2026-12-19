@@ -1,0 +1,5 @@
+Audacity.Audacity
+HandBrake.HandBrake
+KDE.Kdenlive
+OBSProject.OBSStudio
+VideoLAN.VLC
