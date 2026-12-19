@@ -1,3 +1,8 @@
+# Example winget repository for the KeyWizard install screen.
+# Copy this file to the root of the SD card. Every file whose name starts with
+# "winget" (e.g. winget_office.txt, winget_dev.txt) shows up as one repository.
+# One winget package id per line, optionally followed by extra winget arguments.
+# Empty lines and lines starting with # are ignored.
 Audacity.Audacity
 HandBrake.HandBrake
 KDE.Kdenlive
