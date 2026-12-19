@@ -210,6 +210,13 @@ uint32_t trackDurationSec = 0;
 String rollerscript;
 std::vector<String> scriptPaths;
 std::vector<String> scriptTitles;
+
+// install screen: winget repositories = files "winget*.txt" in the root of the SD card
+std::vector<String> wingetRepoPaths;
+std::vector<String> wingetPrograms;          // lines of the selected repository
+std::vector<lv_obj_t*> wingetCheckboxes;     // same index as wingetPrograms
+#define WINGET_MAX_PROGRAMS 150
+void load_winget_repos();
 String rollerfavourite;
 
 #define MAX_PIN_LEN 6
@@ -408,6 +415,14 @@ extern lv_obj_t * ui_logindigitbutton[10];
 extern lv_obj_t * ui_loginlockicon;
 extern lv_obj_t * ui_passkeyslockicon;
 
+//install (winget)
+extern lv_obj_t * ui_Roller8;
+extern lv_obj_t * ui_programlist;
+extern lv_obj_t * ui_checkallbutton;
+extern lv_obj_t * ui_uncheckallbutton;
+extern lv_obj_t * ui_programcountlabel;
+extern lv_obj_t * ui_installbutton;
+
 //scripts
 extern lv_obj_t * ui_Roller4;
 extern lv_obj_t * ui_enterbutton3;
@@ -533,6 +548,8 @@ void init_rollers(){
   }
 
   Serial.printf("Loaded %d scripts\n", scriptPaths.size());
+
+  load_winget_repos();
 
   musicPaths.clear();
   musicTitles.clear();
@@ -662,6 +679,267 @@ void lcd_reset(void) {
   delay(10);
   TCA.write1(1, 1);
   delay(200);
+}
+
+// Lock icon on the passkeys and login data screens: open while the stored data is unlocked.
+void lock_icon_timer_cb(lv_timer_t * timer)
+{
+    static int shown = -1;   // -1 = not set yet
+    int state = (unlocked || kwconfig.isUnlocked()) ? 1 : 0;
+
+    if(state == shown) return;
+    shown = state;
+
+    const void * src = state ? (const void *)&ui_img_lock_open_xs_png : (const void *)&ui_img_lock_closed_xs_png;
+    lv_img_set_src(ui_passkeyslockicon, src);
+    lv_img_set_src(ui_loginlockicon, src);
+}
+
+// ---------------------------------------------------------
+// INSTALL SCREEN (winget)
+// Repositories: text files in the SD root whose name starts with "winget" (e.g. /winget_office.txt).
+// One program per line: a winget package id, optionally followed by extra winget arguments.
+// Empty lines and lines starting with '#' are ignored.
+// ---------------------------------------------------------
+
+void update_program_count()
+{
+    int checked = 0;
+    for(lv_obj_t * cb : wingetCheckboxes)
+        if(lv_obj_has_state(cb, LV_STATE_CHECKED)) checked++;
+
+    char buf[16];
+    snprintf(buf, sizeof(buf), "%d/%d", checked, (int)wingetCheckboxes.size());
+    lv_label_set_text(ui_programcountlabel, wingetCheckboxes.empty() ? "" : buf);
+}
+
+void program_checkbox_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_VALUE_CHANGED) return;
+    update_program_count();
+}
+
+void load_winget_programs(uint16_t index)
+{
+    lv_obj_clean(ui_programlist);
+    wingetPrograms.clear();
+    wingetCheckboxes.clear();
+
+    if(index < wingetRepoPaths.size())
+    {
+        File file = SD_MMC.open(wingetRepoPaths[index]);
+
+        if(file)
+        {
+            while(file.available() && wingetPrograms.size() < WINGET_MAX_PROGRAMS)
+            {
+                String line = file.readStringUntil('\n');
+                line.trim();
+
+                if(line.length() == 0 || line.startsWith("#"))
+                    continue;
+
+                // the list shows the package id, extra arguments are only used for the installation
+                int space = line.indexOf(' ');
+                String id = space == -1 ? line : line.substring(0, space);
+
+                wingetPrograms.push_back(line);
+                lv_obj_t * cb = ui_programlist_add(id.c_str());
+                lv_obj_add_event_cb(cb, program_checkbox_cb, LV_EVENT_VALUE_CHANGED, NULL);
+                wingetCheckboxes.push_back(cb);
+            }
+
+            file.close();
+        }
+        else
+        {
+            Serial.println("Failed to open winget repository!");
+        }
+    }
+
+    lv_obj_scroll_to_y(ui_programlist, 0, LV_ANIM_OFF);
+    update_program_count();
+}
+
+void load_winget_repos()
+{
+    wingetRepoPaths.clear();
+    std::vector<String> titles;
+
+    File root = SD_MMC.open("/");
+
+    if(root)
+    {
+        File file;
+
+        while(file = root.openNextFile())
+        {
+            String name = file.name();
+            if(name.lastIndexOf('/') != -1) name = name.substring(name.lastIndexOf('/') + 1);
+
+            String lower = name;
+            lower.toLowerCase();
+
+            if(!file.isDirectory() && lower.startsWith("winget") && lower.endsWith(".txt"))
+            {
+                // "winget_office.txt" -> "office"
+                String title = name.substring(6, name.length() - 4);
+                while(title.length() && (title[0] == '_' || title[0] == '-' || title[0] == ' ' || title[0] == '.'))
+                    title.remove(0, 1);
+                if(title.length() == 0) title = "winget";
+
+                // keep the list sorted alphabetically (the SD card has no fixed order)
+                size_t pos = 0;
+                String key = title; key.toLowerCase();
+                while(pos < titles.size())
+                {
+                    String other = titles[pos]; other.toLowerCase();
+                    if(key < other) break;
+                    pos++;
+                }
+                titles.insert(titles.begin() + pos, title);
+                wingetRepoPaths.insert(wingetRepoPaths.begin() + pos, "/" + name);
+            }
+
+            file.close();
+        }
+
+        root.close();
+    }
+
+    String options = "";
+    for(size_t i = 0; i < titles.size(); i++)
+    {
+        if(i) options += "\n";
+        options += titles[i];
+    }
+
+    if(options.length() > 0)
+    {
+        lv_roller_set_options(ui_Roller8, options.c_str(), LV_ROLLER_MODE_NORMAL);
+        lv_roller_set_selected(ui_Roller8, 0, LV_ANIM_OFF);
+    }
+    else
+    {
+        lv_roller_set_options(ui_Roller8, "-empty-", LV_ROLLER_MODE_NORMAL);
+    }
+
+    Serial.printf("Loaded %d winget repositories\n", wingetRepoPaths.size());
+
+    load_winget_programs(0);
+}
+
+void winget_repo_roller_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_VALUE_CHANGED) return;
+    load_winget_programs(lv_roller_get_selected(ui_Roller8));
+}
+
+void winget_check_all_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    bool check = (bool)(intptr_t)lv_event_get_user_data(e);
+
+    for(lv_obj_t * cb : wingetCheckboxes)
+    {
+        if(check) lv_obj_add_state(cb, LV_STATE_CHECKED);
+        else      lv_obj_clear_state(cb, LV_STATE_CHECKED);
+    }
+    update_program_count();
+}
+
+// Opens an administrator command prompt: Win+R, "cmd", Ctrl+Shift+Enter, confirm UAC (Left + Enter).
+void open_admin_cmd()
+{
+    Keyboard.press(KEY_LEFT_GUI);
+    Keyboard.press('r');
+    delay(120);
+    Keyboard.releaseAll();
+    delay(600);
+
+    send_text_as_keyboard("cmd");
+    delay(150);
+
+    Keyboard.press(KEY_LEFT_CTRL);
+    Keyboard.press(KEY_LEFT_SHIFT);
+    Keyboard.press(KEY_RETURN);
+    delay(120);
+    Keyboard.releaseAll();
+
+    delay(2500);                          // wait for the UAC prompt
+    Keyboard.write(KEY_LEFT_ARROW);       // focus "Yes" (works for every language)
+    delay(200);
+    Keyboard.write(KEY_RETURN);
+
+    delay(2500);                          // wait for the console window
+}
+
+void winget_install_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+
+    const String flags = " -e -h --accept-package-agreements --accept-source-agreements";
+
+    // package ids without extra arguments are installed in one for loop (much less to type),
+    // lines with extra arguments get their own winget call
+    String ids = "";
+    std::vector<String> commands;
+
+    for(size_t i = 0; i < wingetCheckboxes.size(); i++)
+    {
+        if(!lv_obj_has_state(wingetCheckboxes[i], LV_STATE_CHECKED)) continue;
+
+        String line = wingetPrograms[i];
+        int space = line.indexOf(' ');
+
+        if(space == -1)
+        {
+            if(ids.length() + line.length() > 6000)
+            {
+                commands.push_back("for %p in (" + ids + ") do winget install --id %p" + flags);
+                ids = "";
+            }
+            if(ids.length()) ids += " ";
+            ids += line;
+        }
+        else
+        {
+            commands.push_back("winget install --id " + line.substring(0, space) + flags + line.substring(space));
+        }
+    }
+
+    if(ids.length())
+        commands.insert(commands.begin(), "for %p in (" + ids + ") do winget install --id %p" + flags);
+
+    if(commands.empty()) return;
+
+    lv_label_set_text(ui_programcountlabel, "Wait..");
+    lv_refr_now(NULL);
+
+    open_admin_cmd();
+
+    // chain the commands with '&' (cmd line limit is 8191 characters)
+    String cmdline = "";
+    for(size_t i = 0; i < commands.size(); i++)
+    {
+        if(cmdline.length() && cmdline.length() + commands[i].length() > 7500)
+        {
+            send_text_as_keyboard(cmdline.c_str());
+            delay(100);
+            Keyboard.write(KEY_RETURN);
+            delay(500);
+            cmdline = "";
+        }
+        if(cmdline.length()) cmdline += " & ";
+        cmdline += commands[i];
+    }
+    cmdline += " & echo. & echo KeyWizard: winget installation finished";
+
+    send_text_as_keyboard(cmdline.c_str());
+    delay(100);
+    Keyboard.write(KEY_RETURN);
+
+    update_program_count();
 }
 
 void send_text_as_keyboard(const char *text)
@@ -1847,28 +2125,6 @@ void login_enter_btn_cb(lv_event_t * e)
     lv_label_set_text(ui_loginenterlabel, "Enter");
 }
 
-// Home screen icon bar: "Install" has no screen yet.
-// The button is already in place; hook the new screen in here.
-// Lock icon on the passkeys and login data screens: open while the stored data is unlocked.
-void lock_icon_timer_cb(lv_timer_t * timer)
-{
-    static int shown = -1;   // -1 = not set yet
-    int state = (unlocked || kwconfig.isUnlocked()) ? 1 : 0;
-
-    if(state == shown) return;
-    shown = state;
-
-    const void * src = state ? (const void *)&ui_img_lock_open_xs_png : (const void *)&ui_img_lock_closed_xs_png;
-    lv_img_set_src(ui_passkeyslockicon, src);
-    lv_img_set_src(ui_loginlockicon, src);
-}
-
-void install_btn_event_cb(lv_event_t * e)
-{
-    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
-    Serial.println("Install: not implemented yet");
-}
-
 void unlock_slider_cb(lv_event_t * e)
 {
     if(lv_event_get_code(e) != LV_EVENT_VALUE_CHANGED) return;
@@ -2546,7 +2802,6 @@ void setup() {
   update_play_icon(0);
   init_spectrum();
 
-  lv_obj_add_event_cb(ui_install1, install_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_OTAbutton, ota_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_titlebutton, config_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_titlebutton2, call_time_event_cb, LV_EVENT_CLICKED, NULL);
@@ -2654,6 +2909,12 @@ for(int digit = 0; digit < 10; digit++)
   lv_obj_add_event_cb(ui_logindigitbutton[digit], digit_btn_cb, LV_EVENT_CLICKED, (void*)(intptr_t)digit);
 lv_obj_add_event_cb(ui_loginbackspacebutton, backspace_btn_cb, LV_EVENT_CLICKED, NULL);
 lv_obj_add_event_cb(ui_loginenterbutton, login_enter_btn_cb, LV_EVENT_CLICKED, NULL);
+
+// install screen (winget)
+lv_obj_add_event_cb(ui_Roller8, winget_repo_roller_cb, LV_EVENT_VALUE_CHANGED, NULL);
+lv_obj_add_event_cb(ui_checkallbutton, winget_check_all_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1);
+lv_obj_add_event_cb(ui_uncheckallbutton, winget_check_all_cb, LV_EVENT_CLICKED, (void*)(intptr_t)0);
+lv_obj_add_event_cb(ui_installbutton, winget_install_cb, LV_EVENT_CLICKED, NULL);
 
 lv_obj_add_event_cb(ui_enterbutton4, fav_enter_event_cb, LV_EVENT_CLICKED, NULL);
 

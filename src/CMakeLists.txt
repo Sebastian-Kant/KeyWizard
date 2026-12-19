@@ -9,6 +9,7 @@ SET(SOURCES ui_Screen1.c
     ui_Screen9.c
     ui_Screen10.c
     ui_Screen11.c
+    ui_Screen12.c
     ui.c
     ui_comp_hook.c
     ui_helpers.c
@@ -54,6 +55,9 @@ SET(SOURCES ui_Screen1.c
     ui_img_login_xs_png.c
     ui_img_lock_closed_xs_png.c
     ui_img_lock_open_xs_png.c
+    ui_img_check_all_m_png.c
+    ui_img_uncheck_all_m_png.c
+    ui_img_install_m_png.c
     fonts/ui_font_arrows30.c
     fonts/ui_font_BigTitle.c
     fonts/ui_font_pixel15.c

@@ -217,6 +217,29 @@ def icon_lock_open():
     return im
 
 
+def _check_rows(filled):
+    im, d = new()
+    for y0 in (3, 19):
+        if filled:
+            rrect(d, (2, y0, 16, y0 + 14), 2.5)
+            pts = [(s(5), s(y0 + 7.5)), (s(8), s(y0 + 10.5)), (s(13), s(y0 + 4))]
+            d.line(pts, fill=0, width=s(2.6), joint="curve")
+        else:
+            rrect(d, (2, y0, 16, y0 + 14), 2.5, fill=False, w=2.6)
+        line(d, [(21, y0 + 7), (33, y0 + 7)], 3.2)
+    return im
+
+
+def icon_check_all():
+    """two ticked boxes with list lines = activate all"""
+    return _check_rows(True)
+
+
+def icon_uncheck_all():
+    """two empty boxes with list lines = deactivate all"""
+    return _check_rows(False)
+
+
 # (file name, drawing function, size in px)
 ICONS = [
     # home screen icon bar
@@ -236,6 +259,10 @@ ICONS = [
     ("login_xs", icon_login, 30),
     ("lock_closed_xs", icon_lock_closed, 30),
     ("lock_open_xs", icon_lock_open, 30),
+    # install screen (winget)
+    ("check_all_m", icon_check_all, 36),
+    ("uncheck_all_m", icon_uncheck_all, 36),
+    ("install_m", icon_install, 36),
 ]
 
 # --------------------------------------------------------------------------- output

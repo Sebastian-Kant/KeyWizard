@@ -38,6 +38,7 @@ extern "C" {
 #include "ui_Screen9.h"
 #include "ui_Screen10.h"
 #include "ui_Screen11.h"
+#include "ui_Screen12.h"
 
 ///////////////////// VARIABLES ////////////////////
 
@@ -89,6 +90,9 @@ LV_IMG_DECLARE(ui_img_passkeys_xs_png);    // tools/gen_home_icons.py
 LV_IMG_DECLARE(ui_img_login_xs_png);    // tools/gen_home_icons.py
 LV_IMG_DECLARE(ui_img_lock_closed_xs_png);    // tools/gen_home_icons.py
 LV_IMG_DECLARE(ui_img_lock_open_xs_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_check_all_m_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_uncheck_all_m_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_install_m_png);    // tools/gen_home_icons.py
 
 // FONTS
 LV_FONT_DECLARE(ui_font_arrows30);

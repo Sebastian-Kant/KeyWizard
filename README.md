@@ -15,7 +15,6 @@ In Detail description:
 #Main Screen
 <img width="480" height="320" alt="Screen1" src="docs/Screen1.png" />
 - The icon bar at the bottom shows every feature as a symbol button in two rows of 7 tiles. Top row: Power Off, Passkeys, Login data, Install, Keyboard, Mouse, Shortcuts. Bottom row: Scripts, Favourites, MP3 Player, OTA. The remaining tiles are free for future features.
-- Install is a placeholder for an upcoming screen.
 - The icons are generated with `tools/gen_home_icons.py` (Pillow), which writes the `src/ui_img_*_s_png.c` files.
 - The OTA button activates the WifiManager Portal with many features such as Remote Interface and OTA, it requires the 6-PIN code in the Passkey window.
 - The Power Off button turns the board off using the internal PMU. It can be turned on again with the power button on the board or by connecting USB-C.
@@ -71,6 +70,16 @@ In Detail description:
   - `get login [KEY]`, `remove login [KEY]`
   - KEY: max. 15 characters, no spaces. The password is the rest of the line.
 - `change-pin` re-encrypts the login data as well, `remove all` deletes it.
+
+#Install (winget)
+<img width="480" height="320" alt="Screen12" src="docs/Screen12.png" />
+- Installs programs with winget in an administrator command prompt.
+- Repositories are plain text files (not encrypted) in the root of the SD card whose name starts with `winget`, e.g. `winget_basics.txt`, `winget_office.txt`. The list on the left shows them alphabetically without prefix and extension.
+- One winget package id per line, optionally followed by extra winget arguments (e.g. `VideoLAN.VLC --scope machine`). Empty lines and lines starting with `#` are ignored. Example: [docs/examples/winget_basics.txt](docs/examples/winget_basics.txt)
+- Selecting a repository shows its programs with a checkbox each, all ticked at the start. The two symbol buttons tick / untick all, the counter shows ticked/total.
+- The install button opens an admin cmd (Win+R, `cmd`, Ctrl+Shift+Enter, UAC confirmed with Left+Enter) and types one command line:
+  `for %p in (ID1 ID2 ...) do winget install --id %p -e -h --accept-package-agreements --accept-source-agreements`, programs with extra arguments get their own `winget install` call.
+- The UAC confirmation only works if the signed-in user is an administrator (no password prompt).
 
 #Scripts
 <img width="480" height="320" alt="Screen6" src="https://github.com/user-attachments/assets/71f260c0-6e67-4e89-bac3-457bfaf7b2ee" />

@@ -21,6 +21,7 @@ extern lv_obj_t * ui_title;
 extern lv_obj_t * ui_IconBar;
 extern void ui_event_login1(lv_event_t * e);
 extern lv_obj_t * ui_login1;
+extern void ui_event_install1(lv_event_t * e);
 extern lv_obj_t * ui_install1;
 extern void ui_event_mouse1(lv_event_t * e);
 extern lv_obj_t * ui_mouse1;
