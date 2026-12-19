@@ -13,3 +13,8 @@ TGRMNSoftware.BulkRenameUtility
 # RevoUninstaller.RevoRegistryCleaner
 # RevoUninstaller.RevoUninstaller
 Microsoft.WindowsTerminal
+Anaconda.Anaconda3
+Autodesk.AutodeskAccess
+Autodesk.Fusion
+# Docker.DockerDesktop
+GitHub.GitHubDesktop
