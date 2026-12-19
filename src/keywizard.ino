@@ -217,6 +217,8 @@ std::vector<String> wingetPrograms;          // lines of the selected repository
 std::vector<lv_obj_t*> wingetCheckboxes;     // same index as wingetPrograms
 #define WINGET_MAX_PROGRAMS 150
 void load_winget_repos();
+void send_raw_text(const String& text);
+void update_pin_label();
 String rollerfavourite;
 
 #define MAX_PIN_LEN 6
@@ -422,6 +424,14 @@ extern lv_obj_t * ui_checkallbutton;
 extern lv_obj_t * ui_uncheckallbutton;
 extern lv_obj_t * ui_programcountlabel;
 extern lv_obj_t * ui_installbutton;
+extern lv_obj_t * ui_adminpopup;
+extern lv_obj_t * ui_Roller9;
+extern lv_obj_t * ui_adminpinlabel;
+extern lv_obj_t * ui_admindigitbutton[10];
+extern lv_obj_t * ui_adminbackspacebutton;
+extern lv_obj_t * ui_adminconfirmbutton;
+extern lv_obj_t * ui_adminusercheckbox;
+extern lv_obj_t * ui_adminlockicon;
 
 //scripts
 extern lv_obj_t * ui_Roller4;
@@ -693,6 +703,7 @@ void lock_icon_timer_cb(lv_timer_t * timer)
     const void * src = state ? (const void *)&ui_img_lock_open_xs_png : (const void *)&ui_img_lock_closed_xs_png;
     lv_img_set_src(ui_passkeyslockicon, src);
     lv_img_set_src(ui_loginlockicon, src);
+    lv_img_set_src(ui_adminlockicon, src);
 }
 
 // ---------------------------------------------------------
@@ -848,8 +859,11 @@ void winget_check_all_cb(lv_event_t * e)
     update_program_count();
 }
 
-// Opens an administrator command prompt: Win+R, "cmd", Ctrl+Shift+Enter, confirm UAC (Left + Enter).
-void open_admin_cmd()
+// Opens an administrator command prompt: Win+R, "cmd", Ctrl+Shift+Enter, then answers the UAC prompt:
+//  - user == nullptr: the signed-in user is an administrator -> confirm with Left + Enter (works for every language)
+//  - otherwise (standard user): the UAC prompt asks for admin credentials ->
+//      typeUser: user name, TAB, password, ENTER   /   !typeUser: password, ENTER (admin account preselected)
+void open_admin_cmd(const String * user, const String * password, bool typeUser)
 {
     Keyboard.press(KEY_LEFT_GUI);
     Keyboard.press('r');
@@ -867,21 +881,35 @@ void open_admin_cmd()
     Keyboard.releaseAll();
 
     delay(2500);                          // wait for the UAC prompt
-    Keyboard.write(KEY_LEFT_ARROW);       // focus "Yes" (works for every language)
-    delay(200);
-    Keyboard.write(KEY_RETURN);
 
-    delay(2500);                          // wait for the console window
+    if(user == nullptr || password == nullptr)
+    {
+        Keyboard.write(KEY_LEFT_ARROW);   // focus "Yes"
+        delay(200);
+        Keyboard.write(KEY_RETURN);
+    }
+    else
+    {
+        if(typeUser)
+        {
+            send_raw_text(*user);
+            delay(50);
+            Keyboard.write(KEY_TAB);
+            delay(150);
+        }
+        send_raw_text(*password);
+        delay(100);
+        Keyboard.write(KEY_RETURN);
+    }
+
+    delay(3000);                          // wait for the console window
 }
 
-void winget_install_cb(lv_event_t * e)
+// package ids without extra arguments are installed in one for loop (much less to type),
+// lines with extra arguments get their own winget call
+std::vector<String> build_winget_commands()
 {
-    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
-
     const String flags = " -e -h --accept-package-agreements --accept-source-agreements";
-
-    // package ids without extra arguments are installed in one for loop (much less to type),
-    // lines with extra arguments get their own winget call
     String ids = "";
     std::vector<String> commands;
 
@@ -911,12 +939,18 @@ void winget_install_cb(lv_event_t * e)
     if(ids.length())
         commands.insert(commands.begin(), "for %p in (" + ids + ") do winget install --id %p" + flags);
 
+    return commands;
+}
+
+void run_winget_install(const String * user, const String * password, bool typeUser)
+{
+    std::vector<String> commands = build_winget_commands();
     if(commands.empty()) return;
 
     lv_label_set_text(ui_programcountlabel, "Wait..");
     lv_refr_now(NULL);
 
-    open_admin_cmd();
+    open_admin_cmd(user, password, typeUser);
 
     // chain the commands with '&' (cmd line limit is 8191 characters)
     String cmdline = "";
@@ -940,6 +974,73 @@ void winget_install_cb(lv_event_t * e)
     Keyboard.write(KEY_RETURN);
 
     update_program_count();
+}
+
+// Install button: first choose the account for the UAC prompt
+void winget_install_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+
+    if(build_winget_commands().empty()) return;
+
+    String options = "Current user";
+    for(int i = 0; i < loginCount; i++)
+    {
+        options += "\n";
+        options += login_keys[i];
+    }
+    lv_roller_set_options(ui_Roller9, options.c_str(), LV_ROLLER_MODE_NORMAL);
+    lv_roller_set_selected(ui_Roller9, 0, LV_ANIM_OFF);
+
+    lv_obj_clear_flag(ui_adminpopup, LV_OBJ_FLAG_HIDDEN);
+}
+
+// Popup confirmed: "Current user" -> UAC Yes, otherwise the selected login entry answers the UAC credential prompt
+void admin_confirm_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+
+    uint16_t index = lv_roller_get_selected(ui_Roller9);
+    bool typeUser = lv_obj_has_state(ui_adminusercheckbox, LV_STATE_CHECKED);
+
+    if(index == 0)
+    {
+        lv_obj_add_flag(ui_adminpopup, LV_OBJ_FLAG_HIDDEN);
+        run_winget_install(nullptr, nullptr, false);
+        return;
+    }
+
+    int loginIndex = index - 1;
+    if(loginIndex >= loginCount) return;
+
+    // the login data is encrypted: the PIN is needed unless already unlocked
+    if(!unlocked && enteredPin.length() != MAX_PIN_LEN) return;
+
+    lv_label_set_text(ui_adminpinlabel, "Wait..");
+    lv_refr_now(NULL);
+
+    if(!(unlocked || kwconfig.unlock(enteredPin)))
+    {
+        Serial.println("Invalid unlock password");
+        update_pin_label();
+        return;
+    }
+    unlocked = true;
+    update_pin_label();
+
+    String user, password;
+    if(!kwconfig.getLogin(login_keys[loginIndex].c_str(), user, password))
+    {
+        Serial.println("Login data could not be read");
+        return;
+    }
+
+    lv_obj_add_flag(ui_adminpopup, LV_OBJ_FLAG_HIDDEN);
+    run_winget_install(&user, &password, typeUser);
+
+    // don't keep the plain values in RAM longer than needed
+    user = "";
+    password = "";
 }
 
 void send_text_as_keyboard(const char *text)
@@ -1152,6 +1253,7 @@ void update_pin_label()
     for (int i = 0; i < enteredPin.length(); i++) stars += "*";
     lv_label_set_text(ui_pinlabel, stars.c_str());
     lv_label_set_text(ui_loginpinlabel, stars.c_str());   // the PIN is shared with the login data screen
+    lv_label_set_text(ui_adminpinlabel, stars.c_str());   // ... and with the admin account popup of the install screen
 }
 
 void send_slow_text(const char* text)
@@ -2915,6 +3017,10 @@ lv_obj_add_event_cb(ui_Roller8, winget_repo_roller_cb, LV_EVENT_VALUE_CHANGED, N
 lv_obj_add_event_cb(ui_checkallbutton, winget_check_all_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1);
 lv_obj_add_event_cb(ui_uncheckallbutton, winget_check_all_cb, LV_EVENT_CLICKED, (void*)(intptr_t)0);
 lv_obj_add_event_cb(ui_installbutton, winget_install_cb, LV_EVENT_CLICKED, NULL);
+lv_obj_add_event_cb(ui_adminconfirmbutton, admin_confirm_cb, LV_EVENT_CLICKED, NULL);
+for(int digit = 0; digit < 10; digit++)
+  lv_obj_add_event_cb(ui_admindigitbutton[digit], digit_btn_cb, LV_EVENT_CLICKED, (void*)(intptr_t)digit);
+lv_obj_add_event_cb(ui_adminbackspacebutton, backspace_btn_cb, LV_EVENT_CLICKED, NULL);
 
 lv_obj_add_event_cb(ui_enterbutton4, fav_enter_event_cb, LV_EVENT_CLICKED, NULL);
 

@@ -13,6 +13,16 @@ lv_obj_t * ui_uncheckallbutton = NULL;
 lv_obj_t * ui_programcountlabel = NULL;
 lv_obj_t * ui_installbutton = NULL;
 lv_obj_t * ui_installbuttonicon = NULL;
+lv_obj_t * ui_adminpopup = NULL;
+lv_obj_t * ui_Roller9 = NULL;
+lv_obj_t * ui_adminpinlabel = NULL;
+lv_obj_t * ui_admindigitbutton[10] = {NULL};
+lv_obj_t * ui_adminbackspacebutton = NULL;
+lv_obj_t * ui_admincancelbutton = NULL;
+lv_obj_t * ui_adminconfirmbutton = NULL;
+lv_obj_t * ui_adminusercheckbox = NULL;
+lv_obj_t * ui_adminusericon = NULL;
+lv_obj_t * ui_adminlockicon = NULL;
 
 // event funtions
 void ui_event_returnbutton12(lv_event_t * e)
@@ -21,6 +31,13 @@ void ui_event_returnbutton12(lv_event_t * e)
 
     if(event_code == LV_EVENT_CLICKED) {
         _ui_screen_change(&ui_Screen1, LV_SCR_LOAD_ANIM_MOVE_BOTTOM, 300, 0, &ui_Screen1_screen_init);
+    }
+}
+
+void ui_event_admincancelbutton(lv_event_t * e)
+{
+    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+        lv_obj_add_flag(ui_adminpopup, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
@@ -174,6 +191,139 @@ void ui_Screen12_screen_init(void)
     lv_obj_set_align(ui_installbuttonicon, LV_ALIGN_CENTER);
     lv_obj_clear_flag(ui_installbuttonicon, LV_OBJ_FLAG_CLICKABLE);
 
+    // ---- popup: account for the UAC prompt (same layout as the login data screen) ----
+    ui_adminpopup = lv_obj_create(ui_Screen12);
+    lv_obj_remove_style_all(ui_adminpopup);
+    lv_obj_set_width(ui_adminpopup, 480);
+    lv_obj_set_height(ui_adminpopup, 320);
+    lv_obj_set_align(ui_adminpopup, LV_ALIGN_CENTER);
+    lv_obj_clear_flag(ui_adminpopup, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_adminpopup, LV_OBJ_FLAG_HIDDEN);
+
+    lv_obj_t * popupbg = lv_img_create(ui_adminpopup);
+    lv_img_set_src(popupbg, &ui_img_background_png);
+    lv_obj_set_x(popupbg, -1);
+    lv_obj_set_align(popupbg, LV_ALIGN_CENTER);
+    lv_obj_add_flag(popupbg, LV_OBJ_FLAG_CLICKABLE);    // swallow touches meant for the screen below
+
+    ui_Roller9 = lv_roller_create(ui_adminpopup);
+    lv_roller_set_options(ui_Roller9, "Current user", LV_ROLLER_MODE_NORMAL);
+    lv_obj_set_width(ui_Roller9, 210);
+    lv_obj_set_height(ui_Roller9, 225);
+    lv_obj_set_x(ui_Roller9, -98);
+    lv_obj_set_y(ui_Roller9, -23);
+    lv_obj_set_align(ui_Roller9, LV_ALIGN_CENTER);
+    lv_obj_set_style_text_color(ui_Roller9, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_Roller9, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_Roller9, &ui_font_pixel30, LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_screen12_style_box(ui_Roller9);
+    lv_obj_set_style_bg_color(ui_Roller9, lv_color_hex(0xFF1010), LV_PART_SELECTED | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Roller9, 255, LV_PART_SELECTED | LV_STATE_DEFAULT);
+
+    lv_obj_t * pinpanel = lv_obj_create(ui_adminpopup);
+    lv_obj_set_width(pinpanel, 155);
+    lv_obj_set_height(pinpanel, 40);
+    lv_obj_set_x(pinpanel, 127);
+    lv_obj_set_y(pinpanel, -114);
+    lv_obj_set_align(pinpanel, LV_ALIGN_CENTER);
+    lv_obj_clear_flag(pinpanel, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    ui_screen12_style_box(pinpanel);
+
+    ui_adminpinlabel = lv_label_create(pinpanel);
+    lv_obj_set_align(ui_adminpinlabel, LV_ALIGN_CENTER);
+    lv_label_set_text(ui_adminpinlabel, "");
+    lv_obj_set_style_text_color(ui_adminpinlabel, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_adminpinlabel, &ui_font_pixel40, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    static const lv_img_dsc_t * const digit_imgs[10] = {
+        &ui_img_zero_png, &ui_img_one_png, &ui_img_two_png, &ui_img_three_png, &ui_img_four_png,
+        &ui_img_five_png, &ui_img_six_png, &ui_img_seven_png, &ui_img_eight_png, &ui_img_nine_png
+    };
+    for(int digit = 0; digit < 10; digit++) {
+        int x = 127, y = 111;                      // 0 sits below 8
+        if(digit > 0) {
+            x = 75 + ((digit - 1) % 3) * 52 + (((digit - 1) % 3) == 2 ? 1 : 0);   // 75 / 127 / 180
+            y = -55 + ((digit - 1) / 3) * 55;                                     // -55 / 0 / 55
+        }
+        lv_obj_t * btn = lv_imgbtn_create(ui_adminpopup);
+        lv_imgbtn_set_src(btn, LV_IMGBTN_STATE_RELEASED, NULL, digit_imgs[digit], NULL);
+        lv_obj_set_width(btn, 50);
+        lv_obj_set_height(btn, 53);
+        lv_obj_set_x(btn, x);
+        lv_obj_set_y(btn, y);
+        lv_obj_set_align(btn, LV_ALIGN_CENTER);
+        ui_admindigitbutton[digit] = btn;
+    }
+
+    ui_adminbackspacebutton = lv_btn_create(ui_adminpopup);
+    lv_obj_set_width(ui_adminbackspacebutton, 40);
+    lv_obj_set_height(ui_adminbackspacebutton, 40);
+    lv_obj_set_x(ui_adminbackspacebutton, 182);
+    lv_obj_set_y(ui_adminbackspacebutton, 113);
+    lv_obj_set_align(ui_adminbackspacebutton, LV_ALIGN_CENTER);
+    ui_screen12_style_box(ui_adminbackspacebutton);
+    lv_obj_set_style_radius(ui_adminbackspacebutton, 30, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_t * bslabel = lv_label_create(ui_adminbackspacebutton);
+    lv_obj_set_align(bslabel, LV_ALIGN_CENTER);
+    lv_label_set_text(bslabel, "<");
+    lv_obj_set_style_text_color(bslabel, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(bslabel, &ui_font_pixel40, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    // lock state (open while the stored data is unlocked), where the login screen has its shortcuts link
+    ui_adminlockicon = lv_img_create(ui_adminpopup);
+    lv_img_set_src(ui_adminlockicon, &ui_img_lock_closed_xs_png);
+    lv_obj_set_x(ui_adminlockicon, 74);
+    lv_obj_set_y(ui_adminlockicon, 113);
+    lv_obj_set_align(ui_adminlockicon, LV_ALIGN_CENTER);
+
+    ui_admincancelbutton = lv_imgbtn_create(ui_adminpopup);
+    lv_imgbtn_set_src(ui_admincancelbutton, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_backbutton_png, NULL);
+    lv_obj_set_width(ui_admincancelbutton, 50);
+    lv_obj_set_height(ui_admincancelbutton, 35);
+    lv_obj_set_x(ui_admincancelbutton, -202);
+    lv_obj_set_y(ui_admincancelbutton, 125);
+    lv_obj_set_align(ui_admincancelbutton, LV_ALIGN_CENTER);
+
+    // checked: the UAC prompt asks for user name AND password (type user, TAB, password)
+    // unchecked: the admin account is preselected, only the password is typed
+    ui_adminusercheckbox = lv_checkbox_create(ui_adminpopup);
+    lv_checkbox_set_text(ui_adminusercheckbox, "");
+    lv_obj_set_x(ui_adminusercheckbox, -160);
+    lv_obj_set_y(ui_adminusercheckbox, 120);
+    lv_obj_set_align(ui_adminusercheckbox, LV_ALIGN_CENTER);
+    lv_obj_add_state(ui_adminusercheckbox, LV_STATE_CHECKED);
+    lv_obj_set_style_pad_column(ui_adminusercheckbox, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(ui_adminusercheckbox, 0, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_adminusercheckbox, lv_color_hex(0x000000), LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_adminusercheckbox, 255, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_adminusercheckbox, lv_color_hex(0xFF1010), LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_opa(ui_adminusercheckbox, 255, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_adminusercheckbox, 2, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_adminusercheckbox, lv_color_hex(0xFF1010), LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_style_border_color(ui_adminusercheckbox, lv_color_hex(0xFF1010), LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_ext_click_area(ui_adminusercheckbox, 10);
+
+    ui_adminusericon = lv_img_create(ui_adminpopup);
+    lv_img_set_src(ui_adminusericon, &ui_img_login_xs_png);
+    lv_obj_set_x(ui_adminusericon, -122);
+    lv_obj_set_y(ui_adminusericon, 120);
+    lv_obj_set_align(ui_adminusericon, LV_ALIGN_CENTER);
+
+    ui_adminconfirmbutton = lv_btn_create(ui_adminpopup);
+    lv_obj_set_width(ui_adminconfirmbutton, 100);
+    lv_obj_set_height(ui_adminconfirmbutton, 45);
+    lv_obj_set_x(ui_adminconfirmbutton, -43);
+    lv_obj_set_y(ui_adminconfirmbutton, 118);
+    lv_obj_set_align(ui_adminconfirmbutton, LV_ALIGN_CENTER);
+    lv_obj_clear_flag(ui_adminconfirmbutton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    ui_screen12_style_box(ui_adminconfirmbutton);
+    lv_obj_set_style_bg_color(ui_adminconfirmbutton, lv_color_hex(0x500000), LV_PART_MAIN | LV_STATE_PRESSED);
+    lv_obj_t * confirmicon = lv_img_create(ui_adminconfirmbutton);
+    lv_img_set_src(confirmicon, &ui_img_install_m_png);
+    lv_obj_set_align(confirmicon, LV_ALIGN_CENTER);
+    lv_obj_clear_flag(confirmicon, LV_OBJ_FLAG_CLICKABLE);
+
+    lv_obj_add_event_cb(ui_admincancelbutton, ui_event_admincancelbutton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_returnbutton12, ui_event_returnbutton12, LV_EVENT_ALL, NULL);
 
 }
@@ -193,5 +343,15 @@ void ui_Screen12_screen_destroy(void)
     ui_programcountlabel = NULL;
     ui_installbutton = NULL;
     ui_installbuttonicon = NULL;
+    ui_adminpopup = NULL;
+    ui_Roller9 = NULL;
+    ui_adminpinlabel = NULL;
+    for(int i = 0; i < 10; i++) ui_admindigitbutton[i] = NULL;
+    ui_adminbackspacebutton = NULL;
+    ui_admincancelbutton = NULL;
+    ui_adminconfirmbutton = NULL;
+    ui_adminusercheckbox = NULL;
+    ui_adminusericon = NULL;
+    ui_adminlockicon = NULL;
 
 }

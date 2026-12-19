@@ -77,9 +77,15 @@ In Detail description:
 - Repositories are plain text files (not encrypted) in the root of the SD card whose name starts with `winget`, e.g. `winget_basics.txt`, `winget_office.txt`. The list on the left shows them alphabetically without prefix and extension.
 - One winget package id per line, optionally followed by extra winget arguments (e.g. `VideoLAN.VLC --scope machine`). Empty lines and lines starting with `#` are ignored. Example: [docs/examples/winget_basics.txt](docs/examples/winget_basics.txt)
 - Selecting a repository shows its programs with a checkbox each, all ticked at the start. The two symbol buttons tick / untick all, the counter shows ticked/total.
-- The install button opens an admin cmd (Win+R, `cmd`, Ctrl+Shift+Enter, UAC confirmed with Left+Enter) and types one command line:
+- The install button first asks for the account that answers the UAC prompt:
+
+  <img width="480" height="320" alt="Screen12_account" src="docs/Screen12_account.png" />
+
+  - `Current user`: the signed-in user is an administrator, the UAC prompt is confirmed with Left+Enter.
+  - A login data entry (see Login Data): for a standard user, the UAC prompt asks for admin credentials. The entry is decrypted (pin needed if still locked, same pin as Passkeys/Login Data, the lock shows the state) and typed into the prompt.
+  - The checkbox with the upper body symbol: ticked = the prompt has user name and password fields (user, TAB, password, ENTER, e.g. domain PCs), unticked = the admin account is preselected and only the password is typed (typical home PC with one local admin).
+- Then an admin cmd is opened (Win+R, `cmd`, Ctrl+Shift+Enter, UAC) and one command line is typed:
   `for %p in (ID1 ID2 ...) do winget install --id %p -e -h --accept-package-agreements --accept-source-agreements`, programs with extra arguments get their own `winget install` call.
-- The UAC confirmation only works if the signed-in user is an administrator (no password prompt).
 
 #Scripts
 <img width="480" height="320" alt="Screen6" src="https://github.com/user-attachments/assets/71f260c0-6e67-4e89-bac3-457bfaf7b2ee" />
