@@ -38,6 +38,17 @@ SET(SOURCES ui_Screen1.c
     ui_img_eight_png.c
     ui_img_nine_png.c
     ui_img_zero_png.c
+    ui_img_poweroff_s_png.c
+    ui_img_passkeys_s_png.c
+    ui_img_login_s_png.c
+    ui_img_install_s_png.c
+    ui_img_keyboard_s_png.c
+    ui_img_mouse_s_png.c
+    ui_img_shortcuts_s_png.c
+    ui_img_scripts_s_png.c
+    ui_img_favourites_s_png.c
+    ui_img_player_s_png.c
+    ui_img_ota_s_png.c
     fonts/ui_font_arrows30.c
     fonts/ui_font_BigTitle.c
     fonts/ui_font_pixel15.c

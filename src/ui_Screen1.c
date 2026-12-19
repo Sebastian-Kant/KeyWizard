@@ -9,7 +9,9 @@ lv_obj_t * ui_Screen1 = NULL;
 lv_obj_t * ui_background = NULL;
 lv_obj_t * ui_titlebutton = NULL;
 lv_obj_t * ui_title = NULL;
-lv_obj_t * ui_HomePanel = NULL;
+lv_obj_t * ui_IconBar = NULL;
+lv_obj_t * ui_login1 = NULL;
+lv_obj_t * ui_install1 = NULL;
 lv_obj_t * ui_mouse1 = NULL;
 lv_obj_t * ui_keyboard1 = NULL;
 lv_obj_t * ui_shortcuts1 = NULL;
@@ -17,10 +19,8 @@ lv_obj_t * ui_passkeys1 = NULL;
 lv_obj_t * ui_scripts1 = NULL;
 lv_obj_t * ui_favourites1 = NULL;
 lv_obj_t * ui_player1 = NULL;
-lv_obj_t * ui_startslider = NULL;
 lv_obj_t * ui_batterystatuslabel = NULL;
 lv_obj_t * ui_OTAbutton = NULL;
-lv_obj_t * ui_OTAlabel = NULL;
 lv_obj_t * ui_IPlabel = NULL;
 lv_obj_t * ui_poweroffbutton = NULL;
 // event funtions
@@ -98,6 +98,31 @@ void ui_event_player1(lv_event_t * e)
 
 // build funtions
 
+// One symbol button of the icon bar: transparent button with a centered icon,
+// a red frame appears while pressed.
+static lv_obj_t * ui_iconbar_button_create(lv_obj_t * parent, const lv_img_dsc_t * icon)
+{
+    lv_obj_t * btn = lv_btn_create(parent);
+    lv_obj_set_width(btn, 40);
+    lv_obj_set_height(btn, 48);
+    lv_obj_clear_flag(btn, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_ON_FOCUS);      /// Flags
+    lv_obj_set_style_radius(btn, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(btn, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_shadow_width(btn, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_all(btn, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(btn, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(btn, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_PRESSED);
+    lv_obj_set_style_border_opa(btn, 255, LV_PART_MAIN | LV_STATE_PRESSED);
+    lv_obj_set_style_border_width(btn, 2, LV_PART_MAIN | LV_STATE_PRESSED);
+
+    lv_obj_t * img = lv_img_create(btn);
+    lv_img_set_src(img, icon);
+    lv_obj_set_align(img, LV_ALIGN_CENTER);
+    lv_obj_clear_flag(img, LV_OBJ_FLAG_CLICKABLE);
+
+    return btn;
+}
+
 void ui_Screen1_screen_init(void)
 {
     ui_Screen1 = lv_obj_create(NULL);
@@ -119,7 +144,7 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_width(ui_titlebutton, 425);
     lv_obj_set_height(ui_titlebutton, 50);
     lv_obj_set_x(ui_titlebutton, -1);
-    lv_obj_set_y(ui_titlebutton, -74);
+    lv_obj_set_y(ui_titlebutton, -29);
     lv_obj_set_align(ui_titlebutton, LV_ALIGN_CENTER);
     lv_obj_add_flag(ui_titlebutton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_titlebutton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
@@ -131,105 +156,47 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_width(ui_title, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_title, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_title, 0);
-    lv_obj_set_y(ui_title, -75);
+    lv_obj_set_y(ui_title, -30);
     lv_obj_set_align(ui_title, LV_ALIGN_CENTER);
     lv_label_set_text(ui_title, "KeyWizard");
     lv_obj_set_style_text_color(ui_title, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_title, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_title, &ui_font_BigTitle, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_HomePanel = lv_obj_create(ui_Screen1);
-    lv_obj_set_width(ui_HomePanel, 1700);
-    lv_obj_set_height(ui_HomePanel, 80);
-    lv_obj_set_x(ui_HomePanel, 585);
-    lv_obj_set_y(ui_HomePanel, 30);
-    lv_obj_set_align(ui_HomePanel, LV_ALIGN_CENTER);
-    lv_obj_clear_flag(ui_HomePanel, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-    lv_obj_set_style_radius(ui_HomePanel, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_HomePanel, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_HomePanel, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_HomePanel, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_opa(ui_HomePanel, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(ui_HomePanel, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
+    // Icon bar at the bottom: every function as a symbol button (replaces the scrolling HomePanel + slider)
+    ui_IconBar = lv_obj_create(ui_Screen1);
+    lv_obj_set_width(ui_IconBar, 490);
+    lv_obj_set_height(ui_IconBar, 60);
+    lv_obj_set_x(ui_IconBar, 0);
+    lv_obj_set_y(ui_IconBar, 4);
+    lv_obj_set_align(ui_IconBar, LV_ALIGN_BOTTOM_MID);
+    lv_obj_set_flex_flow(ui_IconBar, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(ui_IconBar, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_clear_flag(ui_IconBar, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_set_style_radius(ui_IconBar, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_IconBar, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_IconBar, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(ui_IconBar, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_opa(ui_IconBar, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_IconBar, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_left(ui_IconBar, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(ui_IconBar, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_IconBar, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(ui_IconBar, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_column(ui_IconBar, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_mouse1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_mouse1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_mouse_png, NULL);
-    lv_obj_set_width(ui_mouse1, 220);
-    lv_obj_set_height(ui_mouse1, 55);
-    lv_obj_set_x(ui_mouse1, -717);
-    lv_obj_set_y(ui_mouse1, 0);
-    lv_obj_set_align(ui_mouse1, LV_ALIGN_CENTER);
-
-    ui_keyboard1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_keyboard1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_keyboard1_png, NULL);
-    lv_obj_set_width(ui_keyboard1, 220);
-    lv_obj_set_height(ui_keyboard1, 55);
-    lv_obj_set_x(ui_keyboard1, -503);
-    lv_obj_set_y(ui_keyboard1, 0);
-    lv_obj_set_align(ui_keyboard1, LV_ALIGN_CENTER);
-
-    ui_shortcuts1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_shortcuts1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_shortcuts1_png, NULL);
-    lv_obj_set_width(ui_shortcuts1, 220);
-    lv_obj_set_height(ui_shortcuts1, 55);
-    lv_obj_set_x(ui_shortcuts1, -267);
-    lv_obj_set_y(ui_shortcuts1, 0);
-    lv_obj_set_align(ui_shortcuts1, LV_ALIGN_CENTER);
-
-    ui_passkeys1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_passkeys1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_passkeys1_png, NULL);
-    lv_obj_set_width(ui_passkeys1, 220);
-    lv_obj_set_height(ui_passkeys1, 55);
-    lv_obj_set_x(ui_passkeys1, -36);
-    lv_obj_set_y(ui_passkeys1, 0);
-    lv_obj_set_align(ui_passkeys1, LV_ALIGN_CENTER);
-
-    ui_scripts1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_scripts1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_scripts1_png, NULL);
-    lv_obj_set_width(ui_scripts1, 220);
-    lv_obj_set_height(ui_scripts1, 55);
-    lv_obj_set_x(ui_scripts1, 198);
-    lv_obj_set_y(ui_scripts1, 0);
-    lv_obj_set_align(ui_scripts1, LV_ALIGN_CENTER);
-
-    ui_favourites1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_favourites1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_favourites1_png, NULL);
-    lv_obj_set_width(ui_favourites1, 220);
-    lv_obj_set_height(ui_favourites1, 55);
-    lv_obj_set_x(ui_favourites1, 418);
-    lv_obj_set_y(ui_favourites1, 0);
-    lv_obj_set_align(ui_favourites1, LV_ALIGN_CENTER);
-
-    ui_player1 = lv_imgbtn_create(ui_HomePanel);
-    lv_imgbtn_set_src(ui_player1, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_player1_png, NULL);
-    lv_obj_set_width(ui_player1, 220);
-    lv_obj_set_height(ui_player1, 55);
-    lv_obj_set_x(ui_player1, 660);
-    lv_obj_set_y(ui_player1, 0);
-    lv_obj_set_align(ui_player1, LV_ALIGN_CENTER);
-
-    ui_startslider = lv_slider_create(ui_Screen1);
-    lv_slider_set_value(ui_startslider, 0, LV_ANIM_OFF);
-    if(lv_slider_get_mode(ui_startslider) == LV_SLIDER_MODE_RANGE) lv_slider_set_left_value(ui_startslider, 0, LV_ANIM_OFF);
-    lv_obj_set_width(ui_startslider, 300);
-    lv_obj_set_height(ui_startslider, 23);
-    lv_obj_set_x(ui_startslider, 3);
-    lv_obj_set_y(ui_startslider, 110);
-    lv_obj_set_align(ui_startslider, LV_ALIGN_CENTER);
-    lv_obj_set_style_radius(ui_startslider, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_startslider, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_startslider, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_startslider, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_opa(ui_startslider, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(ui_startslider, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_set_style_radius(ui_startslider, 0, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_startslider, lv_color_hex(0xFF1010), LV_PART_INDICATOR | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_startslider, 255, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-
-    lv_obj_set_style_radius(ui_startslider, 0, LV_PART_KNOB | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_startslider, lv_color_hex(0xFF1010), LV_PART_KNOB | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_startslider, 255, LV_PART_KNOB | LV_STATE_DEFAULT);
+    // order: power, passkeys, login data, install, keyboard, mouse, shortcuts, scripts, favourites, mp3 player, OTA
+    ui_poweroffbutton = ui_iconbar_button_create(ui_IconBar, &ui_img_poweroff_s_png);
+    ui_passkeys1 = ui_iconbar_button_create(ui_IconBar, &ui_img_passkeys_s_png);
+    ui_login1 = ui_iconbar_button_create(ui_IconBar, &ui_img_login_s_png);
+    ui_install1 = ui_iconbar_button_create(ui_IconBar, &ui_img_install_s_png);
+    ui_keyboard1 = ui_iconbar_button_create(ui_IconBar, &ui_img_keyboard_s_png);
+    ui_mouse1 = ui_iconbar_button_create(ui_IconBar, &ui_img_mouse_s_png);
+    ui_shortcuts1 = ui_iconbar_button_create(ui_IconBar, &ui_img_shortcuts_s_png);
+    ui_scripts1 = ui_iconbar_button_create(ui_IconBar, &ui_img_scripts_s_png);
+    ui_favourites1 = ui_iconbar_button_create(ui_IconBar, &ui_img_favourites_s_png);
+    ui_player1 = ui_iconbar_button_create(ui_IconBar, &ui_img_player_s_png);
+    ui_OTAbutton = ui_iconbar_button_create(ui_IconBar, &ui_img_ota_s_png);
 
     ui_batterystatuslabel = lv_label_create(ui_Screen1);
     lv_obj_set_width(ui_batterystatuslabel, 50);
@@ -243,30 +210,6 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_text_align(ui_batterystatuslabel, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_batterystatuslabel, &ui_font_pixel15, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_OTAbutton = lv_btn_create(ui_Screen1);
-    lv_obj_set_width(ui_OTAbutton, 50);
-    lv_obj_set_height(ui_OTAbutton, 40);
-    lv_obj_set_x(ui_OTAbutton, 198);
-    lv_obj_set_y(ui_OTAbutton, 124);
-    lv_obj_set_align(ui_OTAbutton, LV_ALIGN_CENTER);
-    lv_obj_add_flag(ui_OTAbutton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_OTAbutton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-    lv_obj_set_style_radius(ui_OTAbutton, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_OTAbutton, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_OTAbutton, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_color(ui_OTAbutton, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_opa(ui_OTAbutton, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(ui_OTAbutton, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_OTAlabel = lv_label_create(ui_OTAbutton);
-    lv_obj_set_width(ui_OTAlabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_OTAlabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_align(ui_OTAlabel, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_OTAlabel, "OTA");
-    lv_obj_set_style_text_color(ui_OTAlabel, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_OTAlabel, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_OTAlabel, &ui_font_pixel22, LV_PART_MAIN | LV_STATE_DEFAULT);
-
     ui_IPlabel = lv_label_create(ui_Screen1);
     lv_obj_set_width(ui_IPlabel, 150);
     lv_obj_set_height(ui_IPlabel, 15);
@@ -278,14 +221,6 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_text_opa(ui_IPlabel, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_IPlabel, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_IPlabel, &ui_font_pixel15, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_poweroffbutton = lv_imgbtn_create(ui_Screen1);
-    lv_imgbtn_set_src(ui_poweroffbutton, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_poweroff_png, NULL);
-    lv_obj_set_width(ui_poweroffbutton, 50);
-    lv_obj_set_height(ui_poweroffbutton, 50);
-    lv_obj_set_x(ui_poweroffbutton, -204);
-    lv_obj_set_y(ui_poweroffbutton, 121);
-    lv_obj_set_align(ui_poweroffbutton, LV_ALIGN_CENTER);
 
     lv_obj_add_event_cb(ui_titlebutton, ui_event_titlebutton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_mouse1, ui_event_mouse1, LV_EVENT_ALL, NULL);
@@ -307,7 +242,9 @@ void ui_Screen1_screen_destroy(void)
     ui_background = NULL;
     ui_titlebutton = NULL;
     ui_title = NULL;
-    ui_HomePanel = NULL;
+    ui_IconBar = NULL;
+    ui_login1 = NULL;
+    ui_install1 = NULL;
     ui_mouse1 = NULL;
     ui_keyboard1 = NULL;
     ui_shortcuts1 = NULL;
@@ -315,10 +252,8 @@ void ui_Screen1_screen_destroy(void)
     ui_scripts1 = NULL;
     ui_favourites1 = NULL;
     ui_player1 = NULL;
-    ui_startslider = NULL;
     ui_batterystatuslabel = NULL;
     ui_OTAbutton = NULL;
-    ui_OTAlabel = NULL;
     ui_IPlabel = NULL;
     ui_poweroffbutton = NULL;
 

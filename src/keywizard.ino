@@ -305,8 +305,9 @@ lv_disp_drv_t disp_drv;
 //homescreen
 extern void ui_Screen1_screen_init(void);
 extern lv_obj_t * ui_Screen1;
-extern lv_obj_t * ui_HomePanel;
-extern lv_obj_t * ui_startslider;
+extern lv_obj_t * ui_IconBar;
+extern lv_obj_t * ui_login1;
+extern lv_obj_t * ui_install1;
 extern lv_obj_t * ui_batterystatuslabel;
 extern lv_obj_t * ui_OTAbutton;
 extern lv_obj_t * ui_IPlabel;
@@ -1768,20 +1769,18 @@ void script_enter_event_cb(lv_event_t * e)
 
 }
 
-void home_slider_cb(lv_event_t * e)
+// Home screen icon bar: "Login data" and "Install" have no screen yet.
+// The buttons are already in place; hook the new screens in here.
+void login_btn_event_cb(lv_event_t * e)
 {
-    if(lv_event_get_code(e) != LV_EVENT_VALUE_CHANGED) return;
+    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    Serial.println("Login data: not implemented yet");
+}
 
-    lv_obj_t * slider = lv_event_get_target(e);
-    int value = lv_slider_get_value(slider);   // 0–100
-
-    int startX = 585;
-    int endX   = -550;
-    int distance = startX - endX; 
-
-    int newX = startX - ((distance * value) / 100);
-
-    lv_obj_set_x(ui_HomePanel, newX);
+void install_btn_event_cb(lv_event_t * e)
+{
+    if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    Serial.println("Install: not implemented yet");
 }
 
 void unlock_slider_cb(lv_event_t * e)
@@ -2457,8 +2456,8 @@ void setup() {
   update_play_icon(0);
   init_spectrum();
 
-  lv_slider_set_range(ui_startslider, 0, 100);
-  lv_obj_add_event_cb(ui_startslider, home_slider_cb, LV_EVENT_VALUE_CHANGED, NULL);
+  lv_obj_add_event_cb(ui_login1, login_btn_event_cb, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(ui_install1, install_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_OTAbutton, ota_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_titlebutton, config_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_titlebutton2, call_time_event_cb, LV_EVENT_CLICKED, NULL);

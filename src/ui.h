@@ -73,6 +73,17 @@ LV_IMG_DECLARE(ui_img_seven_png);    // assets/seven.png
 LV_IMG_DECLARE(ui_img_eight_png);    // assets/eight.png
 LV_IMG_DECLARE(ui_img_nine_png);    // assets/nine.png
 LV_IMG_DECLARE(ui_img_zero_png);    // assets/zero.png
+LV_IMG_DECLARE(ui_img_poweroff_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_passkeys_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_login_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_install_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_keyboard_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_mouse_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_shortcuts_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_scripts_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_favourites_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_player_s_png);    // tools/gen_home_icons.py
+LV_IMG_DECLARE(ui_img_ota_s_png);    // tools/gen_home_icons.py
 
 // FONTS
 LV_FONT_DECLARE(ui_font_arrows30);

@@ -14,7 +14,9 @@ In Detail description:
 
 #Main Screen
 <img width="480" height="320" alt="Screen1" src="https://github.com/user-attachments/assets/339e7fcd-6e50-4598-8b9d-09f514d97e13" />
-- With the slider underneath, all features can be shown and then respectivly clicked on.
+- The icon bar at the bottom shows every feature as a symbol button (from left to right): Power Off, Passkeys, Login data, Install, Keyboard, Mouse, Shortcuts, Scripts, Favourites, MP3 Player, OTA.
+- Login data and Install are placeholders for upcoming screens.
+- The icons are generated with `tools/gen_home_icons.py` (Pillow), which writes the `src/ui_img_*_s_png.c` files.
 - The OTA button activates the WifiManager Portal with many features such as Remote Interface and OTA, it requires the 6-PIN code in the Passkey window.
 - The Power Off button turns the board off using the internal PMU. It can be turned on again with the power button on the board or by connecting USB-C.
 - The percentage refers to the level of the attached battery or says "USB-C" without one.
