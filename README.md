@@ -14,7 +14,7 @@ In Detail description:
 
 #Main Screen
 <img width="480" height="320" alt="Screen1" src="docs/Screen1.png" />
-- The icon bar at the bottom shows every feature as a symbol button (from left to right): Power Off, Passkeys, Login data, Install, Keyboard, Mouse, Shortcuts, Scripts, Favourites, MP3 Player, OTA.
+- The icon bar at the bottom shows every feature as a symbol button in two rows of 7 tiles. Top row: Power Off, Passkeys, Login data, Install, Keyboard, Mouse, Shortcuts. Bottom row: Scripts, Favourites, MP3 Player, OTA. The remaining tiles are free for future features.
 - Login data and Install are placeholders for upcoming screens.
 - The icons are generated with `tools/gen_home_icons.py` (Pillow), which writes the `src/ui_img_*_s_png.c` files.
 - The OTA button activates the WifiManager Portal with many features such as Remote Interface and OTA, it requires the 6-PIN code in the Passkey window.

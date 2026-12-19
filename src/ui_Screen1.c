@@ -98,13 +98,15 @@ void ui_event_player1(lv_event_t * e)
 
 // build funtions
 
-// One symbol button of the icon bar: transparent button with a centered icon,
-// a red frame appears while pressed.
-static lv_obj_t * ui_iconbar_button_create(lv_obj_t * parent, const lv_img_dsc_t * icon)
+#define UI_ICONBAR_COLUMNS 7
+
+// One symbol button (tile) of the icon bar: transparent button with a centered icon,
+// a red frame appears while pressed. tile = position in the grid, counted row by row from the top left.
+static lv_obj_t * ui_iconbar_button_create(lv_obj_t * parent, const lv_img_dsc_t * icon, uint8_t tile)
 {
     lv_obj_t * btn = lv_btn_create(parent);
-    lv_obj_set_width(btn, 40);
-    lv_obj_set_height(btn, 48);
+    lv_obj_set_grid_cell(btn, LV_GRID_ALIGN_STRETCH, tile % UI_ICONBAR_COLUMNS, 1,
+                         LV_GRID_ALIGN_STRETCH, tile / UI_ICONBAR_COLUMNS, 1);
     lv_obj_clear_flag(btn, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_ON_FOCUS);      /// Flags
     lv_obj_set_style_radius(btn, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(btn, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -144,7 +146,7 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_width(ui_titlebutton, 425);
     lv_obj_set_height(ui_titlebutton, 50);
     lv_obj_set_x(ui_titlebutton, -1);
-    lv_obj_set_y(ui_titlebutton, -29);
+    lv_obj_set_y(ui_titlebutton, -61);
     lv_obj_set_align(ui_titlebutton, LV_ALIGN_CENTER);
     lv_obj_add_flag(ui_titlebutton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_titlebutton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
@@ -156,22 +158,26 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_width(ui_title, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_title, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_title, 0);
-    lv_obj_set_y(ui_title, -30);
+    lv_obj_set_y(ui_title, -62);
     lv_obj_set_align(ui_title, LV_ALIGN_CENTER);
     lv_label_set_text(ui_title, "KeyWizard");
     lv_obj_set_style_text_color(ui_title, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_title, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_title, &ui_font_BigTitle, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    // Icon bar at the bottom: every function as a symbol button (replaces the scrolling HomePanel + slider)
+    // Icon bar at the bottom: every function as a symbol button (replaces the scrolling HomePanel + slider).
+    // Grid of 7 columns x 2 rows, tiles are filled from the top left; unused tiles stay empty for future functions.
+    static lv_coord_t ui_IconBar_cols[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+    static lv_coord_t ui_IconBar_rows[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+
     ui_IconBar = lv_obj_create(ui_Screen1);
     lv_obj_set_width(ui_IconBar, 490);
-    lv_obj_set_height(ui_IconBar, 60);
+    lv_obj_set_height(ui_IconBar, 136);
     lv_obj_set_x(ui_IconBar, 0);
     lv_obj_set_y(ui_IconBar, 4);
     lv_obj_set_align(ui_IconBar, LV_ALIGN_BOTTOM_MID);
-    lv_obj_set_flex_flow(ui_IconBar, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(ui_IconBar, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_layout(ui_IconBar, LV_LAYOUT_GRID);
+    lv_obj_set_grid_dsc_array(ui_IconBar, ui_IconBar_cols, ui_IconBar_rows);
     lv_obj_clear_flag(ui_IconBar, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_radius(ui_IconBar, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_IconBar, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -179,24 +185,26 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_border_color(ui_IconBar, lv_color_hex(0xFF1010), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_opa(ui_IconBar, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(ui_IconBar, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_left(ui_IconBar, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_right(ui_IconBar, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_top(ui_IconBar, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_bottom(ui_IconBar, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_column(ui_IconBar, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_left(ui_IconBar, 9, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(ui_IconBar, 9, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(ui_IconBar, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(ui_IconBar, 6, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_column(ui_IconBar, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(ui_IconBar, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    // order: power, passkeys, login data, install, keyboard, mouse, shortcuts, scripts, favourites, mp3 player, OTA
-    ui_poweroffbutton = ui_iconbar_button_create(ui_IconBar, &ui_img_poweroff_s_png);
-    ui_passkeys1 = ui_iconbar_button_create(ui_IconBar, &ui_img_passkeys_s_png);
-    ui_login1 = ui_iconbar_button_create(ui_IconBar, &ui_img_login_s_png);
-    ui_install1 = ui_iconbar_button_create(ui_IconBar, &ui_img_install_s_png);
-    ui_keyboard1 = ui_iconbar_button_create(ui_IconBar, &ui_img_keyboard_s_png);
-    ui_mouse1 = ui_iconbar_button_create(ui_IconBar, &ui_img_mouse_s_png);
-    ui_shortcuts1 = ui_iconbar_button_create(ui_IconBar, &ui_img_shortcuts_s_png);
-    ui_scripts1 = ui_iconbar_button_create(ui_IconBar, &ui_img_scripts_s_png);
-    ui_favourites1 = ui_iconbar_button_create(ui_IconBar, &ui_img_favourites_s_png);
-    ui_player1 = ui_iconbar_button_create(ui_IconBar, &ui_img_player_s_png);
-    ui_OTAbutton = ui_iconbar_button_create(ui_IconBar, &ui_img_ota_s_png);
+    // order: power, passkeys, login data, install, keyboard, mouse, shortcuts | scripts, favourites, mp3 player, OTA
+    ui_poweroffbutton = ui_iconbar_button_create(ui_IconBar, &ui_img_poweroff_s_png, 0);
+    ui_passkeys1 = ui_iconbar_button_create(ui_IconBar, &ui_img_passkeys_s_png, 1);
+    ui_login1 = ui_iconbar_button_create(ui_IconBar, &ui_img_login_s_png, 2);
+    ui_install1 = ui_iconbar_button_create(ui_IconBar, &ui_img_install_s_png, 3);
+    ui_keyboard1 = ui_iconbar_button_create(ui_IconBar, &ui_img_keyboard_s_png, 4);
+    ui_mouse1 = ui_iconbar_button_create(ui_IconBar, &ui_img_mouse_s_png, 5);
+    ui_shortcuts1 = ui_iconbar_button_create(ui_IconBar, &ui_img_shortcuts_s_png, 6);
+    ui_scripts1 = ui_iconbar_button_create(ui_IconBar, &ui_img_scripts_s_png, 7);
+    ui_favourites1 = ui_iconbar_button_create(ui_IconBar, &ui_img_favourites_s_png, 8);
+    ui_player1 = ui_iconbar_button_create(ui_IconBar, &ui_img_player_s_png, 9);
+    ui_OTAbutton = ui_iconbar_button_create(ui_IconBar, &ui_img_ota_s_png, 10);
+    // tiles 11..13 are still free
 
     ui_batterystatuslabel = lv_label_create(ui_Screen1);
     lv_obj_set_width(ui_batterystatuslabel, 50);

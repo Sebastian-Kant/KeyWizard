@@ -15,7 +15,8 @@ import sys
 
 from PIL import Image, ImageDraw
 
-SIZE = 36                 # final icon size in px
+SIZE = 46                 # final icon size in px
+GRID = 36                 # icons are designed on a 36x36 grid and scaled to SIZE
 SS = 8                    # supersampling factor
 C = SIZE * SS             # canvas size
 RED = (255, 16, 16)       # 0xFF1010, the KeyWizard red
@@ -24,7 +25,7 @@ OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 
 def s(v):
     """icon coordinates (0..36) -> canvas coordinates"""
-    return int(round(v * SS))
+    return int(round(v * SS * SIZE / GRID))
 
 
 def new():
