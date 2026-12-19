@@ -6,5 +6,4 @@
 Mozilla.Firefox
 7zip.7zip
 Notepad++.Notepad++
-VideoLAN.VLC
 Git.Git
