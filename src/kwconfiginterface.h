@@ -13,7 +13,7 @@
 class KWConfigInterface
 {
 public:
-    void begin(int ns); //1-->passwords 2-->favourites
+    void begin(int ns); //1-->passwords 2-->favourites 3-->logins
 
     std::vector<String> getKeys(int ns);
 
@@ -25,6 +25,13 @@ public:
     bool setFavouriteString(const char* key, String value);
     bool removeFavouriteString(const char* key);
 
+    // Login data: one encrypted entry per key, holding user and password.
+    // The plain value is stored as "user\tpassword" (TAB = separator).
+    String getLoginString(const char* key);
+    bool setLogin(const char* key, String user, String password);
+    bool getLogin(const char* key, String& user, String& password);
+    bool removeLoginString(const char* key);
+
     bool clearNVS();
 
     bool initializeEncryption(String pin);
@@ -35,6 +42,7 @@ public:
 private:
     Preferences passwordstrings;
     Preferences favouritestrings;
+    Preferences loginstrings;
 
     bool unlocked = false;
     uint8_t encryptionKey[32] = {};

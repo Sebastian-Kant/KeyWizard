@@ -43,6 +43,7 @@ void ui_init(void)
     ui_Screen8_screen_init();
     ui_Screen9_screen_init();
     ui_Screen10_screen_init();
+    ui_Screen11_screen_init();
     ui____initial_actions0 = lv_obj_create(NULL);
     lv_disp_load_scr(ui_Screen1);
 }
@@ -59,4 +60,5 @@ void ui_destroy(void)
     ui_Screen8_screen_destroy();
     ui_Screen9_screen_destroy();
     ui_Screen10_screen_destroy();
+    ui_Screen11_screen_destroy();
 }

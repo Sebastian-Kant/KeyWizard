@@ -66,12 +66,36 @@
        </attribute>
        <layout class="QGridLayout" name="gridLayout_4">
         <item row="0" column="0">
-         <widget class="QListView" name="passwordsListView"/>
+         <widget class="QLabel" name="passwordsLabel">
+          <property name="text">
+           <string>Passwords</string>
+          </property>
+         </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QListView" name="favouritesListView"/>
+         <widget class="QLabel" name="favouritesLabel">
+          <property name="text">
+           <string>Favourites</string>
+          </property>
+         </widget>
         </item>
         <item row="0" column="2">
+         <widget class="QLabel" name="loginsLabel">
+          <property name="text">
+           <string>Login data</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QListView" name="passwordsListView"/>
+        </item>
+        <item row="1" column="1">
+         <widget class="QListView" name="favouritesListView"/>
+        </item>
+        <item row="1" column="2">
+         <widget class="QListView" name="loginsListView"/>
+        </item>
+        <item row="0" column="3" rowspan="2">
          <layout class="QGridLayout" name="gridLayout_2">
           <item row="1" column="0">
            <widget class="QPushButton" name="initButton">
@@ -95,6 +119,20 @@
            </widget>
           </item>
           <item row="7" column="0">
+           <widget class="QPushButton" name="addLoginButton">
+            <property name="text">
+             <string>Add Login</string>
+            </property>
+           </widget>
+          </item>
+          <item row="8" column="0">
+           <widget class="QPushButton" name="removeLoginButton">
+            <property name="text">
+             <string>Remove Login</string>
+            </property>
+           </widget>
+          </item>
+          <item row="9" column="0">
            <spacer name="verticalSpacer">
             <property name="orientation">
              <enum>Qt::Vertical</enum>
@@ -177,12 +215,15 @@
   <tabstop>tabWidget</tabstop>
   <tabstop>passwordsListView</tabstop>
   <tabstop>favouritesListView</tabstop>
+  <tabstop>loginsListView</tabstop>
   <tabstop>initButton</tabstop>
   <tabstop>changepinButton</tabstop>
   <tabstop>getButton</tabstop>
   <tabstop>setButton</tabstop>
   <tabstop>removeButton</tabstop>
   <tabstop>resetButton</tabstop>
+  <tabstop>addLoginButton</tabstop>
+  <tabstop>removeLoginButton</tabstop>
   <tabstop>terminaloutput</tabstop>
   <tabstop>commandLineEdit</tabstop>
  </tabstops>

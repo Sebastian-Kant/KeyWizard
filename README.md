@@ -15,7 +15,7 @@ In Detail description:
 #Main Screen
 <img width="480" height="320" alt="Screen1" src="docs/Screen1.png" />
 - The icon bar at the bottom shows every feature as a symbol button in two rows of 7 tiles. Top row: Power Off, Passkeys, Login data, Install, Keyboard, Mouse, Shortcuts. Bottom row: Scripts, Favourites, MP3 Player, OTA. The remaining tiles are free for future features.
-- Login data and Install are placeholders for upcoming screens.
+- Install is a placeholder for an upcoming screen.
 - The icons are generated with `tools/gen_home_icons.py` (Pillow), which writes the `src/ui_img_*_s_png.c` files.
 - The OTA button activates the WifiManager Portal with many features such as Remote Interface and OTA, it requires the 6-PIN code in the Passkey window.
 - The Power Off button turns the board off using the internal PMU. It can be turned on again with the power button on the board or by connecting USB-C.
@@ -58,6 +58,17 @@ In Detail description:
 - Allows entering a configured 6-digit-pin (via CLI).
 - Scroll to choose saved encrypted password strings (element in NVS consists of KEY and STRING/VALUE, KEY is visible in list to choose from, VALUE could be username\tpassword).
 - Pressing the Enter button triggers the decryption, which takes (for one time) about 20-30 seconds, and then prints VALUE to host.
+
+#Login Data
+<img width="480" height="320" alt="Screen11" src="docs/Screen11.png" />
+- Same layout and same 6-digit-pin as Passkeys (a pin entered on one of the two screens also counts for the other).
+- Every entry consists of a KEY (shown in the list), a user and a password, stored encrypted in its own NVS namespace.
+- Pressing the Enter button types: user, TAB, password, ENTER, e.g. for a Windows sign-in. User and password are typed exactly as stored.
+- Entries are managed with the desktop client (buttons "Add Login" / "Remove Login", KeyWizard has to be unlocked) or via CLI:
+  - `set login [KEY] [USER] [PASSWORD]`, a user with spaces in quotes: `set login office-pc "Max Muster" secret`
+  - `get login [KEY]`, `remove login [KEY]`
+  - KEY: max. 15 characters, no spaces. The password is the rest of the line.
+- `change-pin` re-encrypts the login data as well, `remove all` deletes it.
 
 #Scripts
 <img width="480" height="320" alt="Screen6" src="https://github.com/user-attachments/assets/71f260c0-6e67-4e89-bac3-457bfaf7b2ee" />

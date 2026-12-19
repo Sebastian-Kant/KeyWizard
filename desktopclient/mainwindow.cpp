@@ -5,7 +5,8 @@ enum class ListUpdateState
 {
     None,
     WaitingForPasswords,
-    WaitingForFavourites
+    WaitingForFavourites,
+    WaitingForLogins
 };
 
 ListUpdateState listUpdateState = ListUpdateState::None;
@@ -49,6 +50,7 @@ MainWindow::~MainWindow()
     delete ui;
     delete model1;
     delete model2;
+    delete model3;
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -233,38 +235,59 @@ void MainWindow::serialReadyRead()
     lastoutput=text;
 
 
+    if(text.contains("Setting login successful") || text.contains("Removing login successful"))
+    {
+        QTimer::singleShot(300, this, &MainWindow::updateLists);
+        return;
+    }
+
+    // The answer to "get ... _KEYS_" is the key list "|key1|key2|" (or an empty line if there are none).
     if(listUpdateState == ListUpdateState::WaitingForPasswords)
     {
-        if(text.startsWith("|"))
-        {
-            QStringList passkeys = text.split('|', Qt::SkipEmptyParts);
+        if(!model1) model1 = new QStringListModel(this);
+        model1->setStringList(parseKeys(text));
+        ui->passwordsListView->setModel(model1);
 
-            model1 = new QStringListModel(this);
-            model1->setStringList(passkeys);
-            ui->passwordsListView->setModel(model1);
-
-            listUpdateState = ListUpdateState::WaitingForFavourites;
-            sendCommand("get favourite _KEYS_");
-        }
+        listUpdateState = ListUpdateState::WaitingForFavourites;
+        sendCommand("get favourite _KEYS_");
 
         return;
     }
 
     if(listUpdateState == ListUpdateState::WaitingForFavourites)
     {
-        if(text.startsWith("|"))
-        {
-            QStringList favkeys = text.split('|', Qt::SkipEmptyParts);
+        if(!model2) model2 = new QStringListModel(this);
+        model2->setStringList(parseKeys(text));
+        ui->favouritesListView->setModel(model2);
 
-            model2 = new QStringListModel(this);
-            model2->setStringList(favkeys);
-            ui->favouritesListView->setModel(model2);
-
-            listUpdateState = ListUpdateState::None;
-        }
+        listUpdateState = ListUpdateState::WaitingForLogins;
+        sendCommand("get login _KEYS_");
 
         return;
     }
+
+    if(listUpdateState == ListUpdateState::WaitingForLogins)
+    {
+        if(!model3) model3 = new QStringListModel(this);
+        model3->setStringList(parseKeys(text));
+        ui->loginsListView->setModel(model3);
+
+        listUpdateState = ListUpdateState::None;
+
+        return;
+    }
+}
+
+QStringList MainWindow::parseKeys(const QString &text)
+{
+    QString line = text.trimmed();
+    int newline = line.indexOf('\n');
+    if(newline != -1) line = line.left(newline).trimmed();
+
+    if(!line.startsWith("|"))
+        return {};
+
+    return line.split('|', Qt::SkipEmptyParts);
 }
 
 void MainWindow::serialFinished(int exitCode, QProcess::ExitStatus exitStatus)
@@ -369,3 +392,111 @@ void MainWindow::on_favouritesListView_clicked(const QModelIndex &index)
     qDebug()<<index.data();
 }
 
+// ---------------------------------------------------------
+// Login data (user + password, typed as USER <TAB> PASSWORD <ENTER> by the KeyWizard)
+// ---------------------------------------------------------
+
+void MainWindow::on_addLoginButton_clicked()
+{
+    if(!unlocked)
+    {
+        ui->dispLabel->setText("Unlock the KeyWizard first!");
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add login data");
+
+    QFormLayout *form = new QFormLayout(&dialog);
+
+    QLineEdit *keyEdit = new QLineEdit(&dialog);
+    keyEdit->setMaxLength(15);
+    keyEdit->setPlaceholderText("Name shown on the KeyWizard");
+
+    QLineEdit *userEdit = new QLineEdit(&dialog);
+    userEdit->setPlaceholderText("e.g. max.muster or DOMAIN\\max");
+
+    QLineEdit *passwordEdit = new QLineEdit(&dialog);
+    passwordEdit->setEchoMode(QLineEdit::Password);
+
+    QLineEdit *repeatEdit = new QLineEdit(&dialog);
+    repeatEdit->setEchoMode(QLineEdit::Password);
+
+    QCheckBox *showCheck = new QCheckBox("Show password", &dialog);
+    connect(showCheck, &QCheckBox::toggled, &dialog, [=](bool show){
+        passwordEdit->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
+        repeatEdit->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
+    });
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    form->addRow("Name:", keyEdit);
+    form->addRow("User:", userEdit);
+    form->addRow("Password:", passwordEdit);
+    form->addRow("Repeat:", repeatEdit);
+    form->addRow("", showCheck);
+    form->addRow(buttons);
+
+    while(dialog.exec() == QDialog::Accepted)
+    {
+        QString key = keyEdit->text().trimmed();
+        QString user = userEdit->text();
+        QString password = passwordEdit->text();
+        QString error;
+
+        if(key.isEmpty() || key.contains(' ') || key.contains('|') || key.contains('"'))
+            error = "The name must not be empty and must not contain spaces, | or \".";
+        else if(key == "_KEYS_")
+            error = "This name is reserved.";
+        else if(user.isEmpty() || user.contains('"') || user.contains('\t'))
+            error = "The user must not be empty and must not contain \" or tabs.";
+        else if(user.trimmed() != user)
+            error = "The user must not start or end with a space.";
+        else if(password.isEmpty())
+            error = "The password must not be empty.";
+        else if(password.trimmed() != password)
+            error = "The password must not start or end with a space.";
+        else if(password != repeatEdit->text())
+            error = "The passwords do not match.";
+
+        if(!error.isEmpty())
+        {
+            QMessageBox::warning(this, "KeyWizard", error);
+            continue;
+        }
+
+        ui->dispLabel->setText("Saving login data...");
+        sendCommand(QString("set login %1 \"%2\" %3").arg(key, user, password));
+
+        password.fill('*');
+        passwordEdit->clear();
+        repeatEdit->clear();
+        return;
+    }
+}
+
+void MainWindow::on_removeLoginButton_clicked()
+{
+    if(!unlocked)
+    {
+        ui->dispLabel->setText("Unlock the KeyWizard first!");
+        return;
+    }
+
+    QModelIndex index = ui->loginsListView->currentIndex();
+
+    if(!index.isValid())
+    {
+        ui->dispLabel->setText("Select a login entry first!");
+        return;
+    }
+
+    QString key = index.data().toString();
+
+    if(QMessageBox::question(this, "KeyWizard", QString("Remove login data \"%1\"?").arg(key)) != QMessageBox::Yes)
+        return;
+
+    sendCommand(QString("remove login %1").arg(key));
+}

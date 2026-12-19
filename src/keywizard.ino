@@ -223,6 +223,8 @@ String selectedAccount;
 
 std::vector<String> favourite_urls;
 int favCount;
+std::vector<String> login_keys;   // login data entries (user + TAB + password)
+int loginCount;
 
 uint32_t lastPosSec = 0;
 
@@ -395,6 +397,15 @@ extern lv_obj_t * ui_pinlabel;
 extern lv_obj_t * ui_enterbutton2;
 extern lv_obj_t * ui_pinbackspacebutton;
 
+//login data
+extern lv_obj_t * ui_Screen11;
+extern lv_obj_t * ui_Roller7;
+extern lv_obj_t * ui_loginpinlabel;
+extern lv_obj_t * ui_loginenterbutton;
+extern lv_obj_t * ui_loginenterlabel;
+extern lv_obj_t * ui_loginbackspacebutton;
+extern lv_obj_t * ui_logindigitbutton[10];
+
 //scripts
 extern lv_obj_t * ui_Roller4;
 extern lv_obj_t * ui_enterbutton3;
@@ -466,6 +477,10 @@ void init_rollers(){
   String favourites;
   for(int i=0;i<favCount;i++){favourites.concat(favourite_urls[i]); favourites.concat("\n");}
   if(!favourites.isEmpty())lv_roller_set_options(ui_Roller5, favourites.c_str(), LV_ROLLER_MODE_NORMAL);
+
+  String logins;
+  for(int i=0;i<loginCount;i++){logins.concat(login_keys[i]); logins.concat("\n");}
+  if(!logins.isEmpty())lv_roller_set_options(ui_Roller7, logins.c_str(), LV_ROLLER_MODE_NORMAL);
 
   if(sd_begin_failed){
     Serial.println("SD-Card mounting failed..");
@@ -856,6 +871,7 @@ void update_pin_label()
     String stars = "";
     for (int i = 0; i < enteredPin.length(); i++) stars += "*";
     lv_label_set_text(ui_pinlabel, stars.c_str());
+    lv_label_set_text(ui_loginpinlabel, stars.c_str());   // the PIN is shared with the login data screen
 }
 
 void send_slow_text(const char* text)
@@ -884,6 +900,20 @@ void send_slow_text(const char* text)
         delay(35);
 
         text++;
+    }
+}
+
+// Types the text exactly as it is (no "\t" escape handling), used for login data
+// so that user names and passwords are never altered.
+void send_raw_text(const String& text)
+{
+    for(size_t i = 0; i < text.length(); i++)
+    {
+        char c = text[i];
+        Keyboard.press(c);
+        delay(20);
+        Keyboard.release(c);
+        delay(35);
     }
 }
 
@@ -1769,14 +1799,54 @@ void script_enter_event_cb(lv_event_t * e)
 
 }
 
-// Home screen icon bar: "Login data" and "Install" have no screen yet.
-// The buttons are already in place; hook the new screens in here.
-void login_btn_event_cb(lv_event_t * e)
+// Login data: types USER, TAB, PASSWORD, ENTER (e.g. for a Windows sign-in).
+// Uses the same PIN / unlock as the passkeys.
+void login_enter_btn_cb(lv_event_t * e)
 {
     if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
-    Serial.println("Login data: not implemented yet");
+
+    uint16_t index = lv_roller_get_selected(ui_Roller7);
+    if(index >= loginCount) return;
+
+    if(!unlocked && enteredPin.length() != MAX_PIN_LEN) return;
+
+    lv_label_set_text(ui_loginenterlabel, "Wait..");
+    lv_refr_now(NULL);
+
+    if(unlocked || kwconfig.unlock(enteredPin))
+    {
+        unlocked = true;
+
+        String user, password;
+        if(kwconfig.getLogin(login_keys[index].c_str(), user, password))
+        {
+            send_raw_text(user);
+            delay(50);
+            Keyboard.write(KEY_TAB);
+            delay(150);
+            send_raw_text(password);
+            delay(100);
+            Keyboard.write(KEY_RETURN);
+        }
+        else
+        {
+            Serial.println("Login data could not be read");
+        }
+
+        // don't keep the plain values in RAM longer than needed
+        user = "";
+        password = "";
+    }
+    else
+    {
+        Serial.println("Invalid unlock password");
+    }
+
+    lv_label_set_text(ui_loginenterlabel, "Enter");
 }
 
+// Home screen icon bar: "Install" has no screen yet.
+// The button is already in place; hook the new screen in here.
 void install_btn_event_cb(lv_event_t * e)
 {
     if(lv_event_get_code(e) != LV_EVENT_CLICKED) return;
@@ -2256,6 +2326,9 @@ void setup() {
   favourite_urls = kwconfig.getKeys(2);
   favCount = favourite_urls.size();
 
+  login_keys = kwconfig.getKeys(3);
+  loginCount = login_keys.size();
+
   gpio_init();
   SD_MMC.setPins(SD_MMC_CLK, SD_MMC_CMD, SD_MMC_D0);
   if (!SD_MMC.begin("/sdmmc", true, false, 20000))
@@ -2456,7 +2529,6 @@ void setup() {
   update_play_icon(0);
   init_spectrum();
 
-  lv_obj_add_event_cb(ui_login1, login_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_install1, install_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_OTAbutton, ota_btn_event_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_titlebutton, config_btn_event_cb, LV_EVENT_CLICKED, NULL);
@@ -2559,6 +2631,12 @@ lv_obj_add_event_cb(ui_ninebutton, digit_btn_cb, LV_EVENT_CLICKED, (void*)9);
 lv_obj_add_event_cb(ui_pinbackspacebutton, backspace_btn_cb, LV_EVENT_CLICKED, NULL);
 lv_obj_add_event_cb(ui_enterbutton2, enter_btn_cb, LV_EVENT_CLICKED, NULL);
 lv_obj_add_event_cb(ui_Roller3, account_roller_cb, LV_EVENT_VALUE_CHANGED, NULL);
+
+// login data screen: numpad + backspace share the PIN with the passkeys screen
+for(int digit = 0; digit < 10; digit++)
+  lv_obj_add_event_cb(ui_logindigitbutton[digit], digit_btn_cb, LV_EVENT_CLICKED, (void*)(intptr_t)digit);
+lv_obj_add_event_cb(ui_loginbackspacebutton, backspace_btn_cb, LV_EVENT_CLICKED, NULL);
+lv_obj_add_event_cb(ui_loginenterbutton, login_enter_btn_cb, LV_EVENT_CLICKED, NULL);
 
 lv_obj_add_event_cb(ui_enterbutton4, fav_enter_event_cb, LV_EVENT_CLICKED, NULL);
 

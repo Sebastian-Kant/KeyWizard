@@ -72,6 +72,9 @@ void KWCLI::processCommand(String command, int mode)
         Serial.println("set [OPTIONS] [KEY] [VALUE]");
         Serial.println("remove all | [OPTIONS] [KEY]");
         Serial.println("OPTIONS: password | favourite | ap-password");
+        Serial.println("set login [KEY] [USER] [PASSWORD]");
+        Serial.println("  USER with spaces in quotes: set login pc1 \"Max Muster\" secret");
+        Serial.println("get login [KEY] | remove login [KEY]");
         Serial.println("exit");
         return;
     }
@@ -254,6 +257,37 @@ void KWCLI::processCommand(String command, int mode)
             return;
         }
 
+        if(command.startsWith("login "))
+        {
+            String key = command.substring(6);
+            key.trim();
+
+            if(key.length() == 0)
+            {
+                Serial.println("Invalid command.");
+                return;
+            }
+
+            if(key == "_KEYS_")
+            {
+                Serial.println(config->getLoginString("_KEYS_"));
+                return;
+            }
+
+            String user, password;
+
+            if(config->getLogin(key.c_str(), user, password))
+            {
+                Serial.println("User: " + user);
+                Serial.println("Password: " + password);
+            }
+            else
+            {
+                Serial.println(config->getLoginString(key.c_str()));
+            }
+            return;
+        }
+
         Serial.println("Invalid get command.");
         return;
     }
@@ -360,6 +394,83 @@ void KWCLI::processCommand(String command, int mode)
             return;
         }
 
+        // -------------------------
+        // LOGIN (user + password)
+        // set login KEY USER PASSWORD
+        // USER may be quoted to contain spaces, PASSWORD is the rest of the line.
+        // -------------------------
+
+        if(command.startsWith("login "))
+        {
+            String rest = command.substring(6);
+            rest.trim();
+
+            int space = rest.indexOf(' ');
+
+            if(space == -1)
+            {
+                Serial.println("Invalid command. Use: set login [KEY] [USER] [PASSWORD]");
+                return;
+            }
+
+            String key = rest.substring(0, space);
+            rest = rest.substring(space + 1);
+            rest.trim();
+
+            String user;
+
+            if(rest.startsWith("\""))
+            {
+                int endQuote = rest.indexOf('"', 1);
+
+                if(endQuote == -1)
+                {
+                    Serial.println("Invalid command. Missing closing quote after USER.");
+                    return;
+                }
+
+                user = rest.substring(1, endQuote);
+                rest = rest.substring(endQuote + 1);
+            }
+            else
+            {
+                space = rest.indexOf(' ');
+
+                if(space == -1)
+                {
+                    Serial.println("Invalid command. Use: set login [KEY] [USER] [PASSWORD]");
+                    return;
+                }
+
+                user = rest.substring(0, space);
+                rest = rest.substring(space);
+            }
+
+            // exactly one separator between USER and PASSWORD, the password itself is taken as is
+            if(!rest.startsWith(" "))
+            {
+                Serial.println("Invalid command. Use: set login [KEY] [USER] [PASSWORD]");
+                return;
+            }
+
+            String password = rest.substring(1);
+
+            if(key.length() == 0 || user.length() == 0 || password.length() == 0)
+            {
+                Serial.println("Invalid command. Use: set login [KEY] [USER] [PASSWORD]");
+                return;
+            }
+
+            bool ok = config->setLogin(key.c_str(), user, password);
+
+            if(ok)
+                Serial.println("Setting login successful");
+            else
+                Serial.println("Setting login failed");
+
+            return;
+        }
+
         Serial.println("Invalid set command.");
         return;
     }
@@ -448,6 +559,31 @@ void KWCLI::processCommand(String command, int mode)
                 Serial.println("Removing favourite string successful");
             else
                 Serial.println("Removing favourite string failed");
+
+            return;
+        }
+
+        // -------------------------
+        // LOGIN
+        // -------------------------
+
+        if(command.startsWith("login "))
+        {
+            String key = command.substring(6);
+            key.trim();
+
+            if(key.length() == 0)
+            {
+                Serial.println("Invalid command.");
+                return;
+            }
+
+            bool ok = config->removeLoginString(key.c_str());
+
+            if(ok)
+                Serial.println("Removing login successful");
+            else
+                Serial.println("Removing login failed");
 
             return;
         }

@@ -13,6 +13,11 @@
 #include <QMessageBox>
 #include <QDir>
 #include <QFileDialog>
+#include <QDialog>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QDialogButtonBox>
+#include <QCheckBox>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -62,6 +67,10 @@ private slots:
 
     void on_favouritesListView_clicked(const QModelIndex &index);
 
+    void on_addLoginButton_clicked();
+
+    void on_removeLoginButton_clicked();
+
 protected:
 
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -78,7 +87,9 @@ private:
     bool unlocked=false;
     QTimer* updateListsTimer=NULL;
 
-    QStringListModel *model1,*model2;
+    QStringListModel *model1=nullptr,*model2=nullptr,*model3=nullptr;
+
+    static QStringList parseKeys(const QString &text);
 };
 
 #endif // MAINWINDOW_H

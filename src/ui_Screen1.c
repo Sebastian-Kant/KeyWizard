@@ -87,6 +87,15 @@ void ui_event_favourites1(lv_event_t * e)
     }
 }
 
+void ui_event_login1(lv_event_t * e)
+{
+    lv_event_code_t event_code = lv_event_get_code(e);
+
+    if(event_code == LV_EVENT_CLICKED) {
+        _ui_screen_change(&ui_Screen11, LV_SCR_LOAD_ANIM_MOVE_TOP, 300, 0, &ui_Screen11_screen_init);
+    }
+}
+
 void ui_event_player1(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
@@ -238,6 +247,7 @@ void ui_Screen1_screen_init(void)
     lv_obj_add_event_cb(ui_scripts1, ui_event_scripts1, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_favourites1, ui_event_favourites1, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_player1, ui_event_player1, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_login1, ui_event_login1, LV_EVENT_ALL, NULL);
 
 }
 

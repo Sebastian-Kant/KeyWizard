@@ -3,15 +3,19 @@
 void KWConfigInterface::begin(int ns){
   passwordstrings.end();
   favouritestrings.end();
+  loginstrings.end();
   if(ns==1)passwordstrings.begin("passstr", false);
   if(ns==2)favouritestrings.begin("favstr", false);
+  if(ns==3)loginstrings.begin("loginstr", false);
 }
 
 std::vector<String> KWConfigInterface::getKeys(int ns){
-  if(ns<1 || ns>2) return {};
+  if(ns<1 || ns>3) return {};
   begin(ns);
   std::vector<String> keys;
-  String keysstring = ns==1?passwordstrings.getString("_KEYS_"):favouritestrings.getString("_KEYS_");
+  String keysstring = ns==1?passwordstrings.getString("_KEYS_"):
+                      ns==2?favouritestrings.getString("_KEYS_"):
+                            loginstrings.getString("_KEYS_");
   while(keysstring.length())
   {
     int index = keysstring.indexOf('|');
@@ -345,12 +349,176 @@ bool KWConfigInterface::removeFavouriteString(const char* key)
     return false;
 }
 
+// ---------------------------------------------------------
+// LOGIN DATA (namespace "loginstr")
+// ---------------------------------------------------------
+
+String KWConfigInterface::getLoginString(const char* key)
+{
+    begin(3);
+
+    // _KEYS_ is metadata and is intentionally not encrypted.
+    if(strcmp(key, "_KEYS_") == 0)
+        return loginstrings.getString("_KEYS_");
+
+    if(!unlocked)
+        return "KeyWizard locked";
+
+    String encrypted = loginstrings.getString(key);
+
+    if(encrypted.isEmpty())
+        return "No value stored for that key";
+
+    String value = decryptString(encrypted);
+
+    if(value.isEmpty())
+        return "Unable to decrypt value";
+
+    return value;
+}
+
+bool KWConfigInterface::getLogin(const char* key, String& user, String& password)
+{
+    user = "";
+    password = "";
+
+    if(!unlocked || strcmp(key, "_KEYS_") == 0)
+        return false;
+
+    begin(3);
+
+    String encrypted = loginstrings.getString(key);
+
+    if(encrypted.isEmpty())
+        return false;
+
+    String value = decryptString(encrypted);
+
+    int tab = value.indexOf('\t');
+
+    if(tab == -1)
+        return false;
+
+    user = value.substring(0, tab);
+    password = value.substring(tab + 1);
+
+    return true;
+}
+
+bool KWConfigInterface::setLogin(const char* key, String user, String password)
+{
+    begin(3);
+
+    if(strcmp(key, "_KEYS_") == 0 || strlen(key) == 0 || String(key).indexOf('|') != -1)
+    {
+        Serial.println("Invalid Key!");
+        return false;
+    }
+
+    // NVS keys are limited to 15 characters.
+    if(strlen(key) > 15)
+    {
+        Serial.println("Key too long (max. 15 characters)!");
+        return false;
+    }
+
+    if(user.length() == 0 || user.indexOf('\t') != -1 || password.length() == 0)
+    {
+        Serial.println("Invalid user or password!");
+        return false;
+    }
+
+    if(!unlocked)
+    {
+        Serial.println("KeyWizard locked!");
+        return false;
+    }
+
+    String keys = loginstrings.getString("_KEYS_");
+
+    if(!keys.length() || !keys.endsWith("|"))
+        keys.concat('|');
+
+    String token = "|" + String(key) + "|";
+
+    if(keys.indexOf(token) != -1)
+    {
+        Serial.println("Key already exists!");
+        return false;
+    }
+
+    String encrypted = encryptString(user + "\t" + password);
+
+    if(encrypted.isEmpty())
+    {
+        Serial.println("Encryption failed!");
+        return false;
+    }
+
+    if(loginstrings.putString(key, encrypted))
+    {
+        keys.concat(String(key));
+        keys.concat('|');
+
+        if(loginstrings.putString("_KEYS_", keys))
+            return true;
+
+        // Don't leave the login behind if updating _KEYS_ failed.
+        loginstrings.remove(key);
+    }
+
+    return false;
+}
+
+bool KWConfigInterface::removeLoginString(const char* key)
+{
+    begin(3);
+
+    if(!unlocked)
+    {
+        Serial.println("KeyWizard locked!");
+        return false;
+    }
+
+    if(strcmp(key, "_KEYS_") == 0)
+    {
+        Serial.println("Invalid Key!");
+        return false;
+    }
+
+    if(loginstrings.remove(key))
+    {
+        String keys = loginstrings.getString("_KEYS_");
+
+        if(!keys.length() || !keys.endsWith("|"))
+            keys.concat('|');
+
+        String token = "|" + String(key) + "|";
+
+        int start = keys.indexOf(token);
+
+        if(start < 0)
+            return false;
+
+        // remove "key|" and keep the leading '|'
+        keys.remove(start + 1, token.length() - 1);
+
+        loginstrings.putString("_KEYS_", keys);
+
+        return true;
+    }
+
+    return false;
+}
+
 bool KWConfigInterface::clearNVS(){
   bool ok=true;
   begin(1);
   ok&=passwordstrings.clear();
   begin(2);
   ok&=favouritestrings.clear();
+  begin(3);
+  ok&=loginstrings.clear();
 
   unlocked = false;
   memset(encryptionKey, 0, sizeof(encryptionKey));
@@ -726,6 +894,26 @@ bool KWConfigInterface::changePin(String newPassword)
         favouriteValues.push_back(decrypted);
     }
 
+    std::vector<String> loginKeys = getKeys(3);
+    std::vector<String> loginValues;
+
+    for(const String& key : loginKeys)
+    {
+        String encrypted = loginstrings.getString(key.c_str());
+
+        if(encrypted.isEmpty()){
+            Serial.println(15);
+            return false;
+        }
+        String decrypted = decryptString(encrypted);
+
+        if(decrypted.isEmpty()){
+            Serial.println(16);
+            return false;
+        }
+        loginValues.push_back(decrypted);
+    }
+
     uint8_t newSalt[16];
 
     for(int i = 0; i < 16; i++)
@@ -771,6 +959,22 @@ bool KWConfigInterface::changePin(String newPassword)
         encryptedFavourites.push_back(encrypted);
     }
 
+    std::vector<String> encryptedLogins;
+
+    for(const String& value : loginValues)
+    {
+        String encrypted = encryptString(value);
+
+        if(encrypted.isEmpty())
+        {
+            memcpy(encryptionKey, oldKey, sizeof(oldKey));
+            Serial.println(17);
+            return false;
+        }
+
+        encryptedLogins.push_back(encrypted);
+    }
+
     String newVerification = encryptString("KeyWizard authentication test");
 
     if(newVerification.isEmpty())
@@ -798,6 +1002,17 @@ bool KWConfigInterface::changePin(String newPassword)
         {
             memcpy(encryptionKey, oldKey, sizeof(oldKey));
             Serial.println(12);
+            return false;
+        }
+    }
+
+    begin(3);
+    for(size_t i = 0; i < loginKeys.size(); i++)
+    {
+        if(!loginstrings.putString(loginKeys[i].c_str(), encryptedLogins[i]))
+        {
+            memcpy(encryptionKey, oldKey, sizeof(oldKey));
+            Serial.println(18);
             return false;
         }
     }
