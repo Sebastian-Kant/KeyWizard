@@ -7,3 +7,9 @@ Mozilla.Firefox
 7zip.7zip
 Notepad++.Notepad++
 Git.Git
+REALiX.HWiNFO
+# Bitwarden.Bitwarden
+TGRMNSoftware.BulkRenameUtility
+# RevoUninstaller.RevoRegistryCleaner
+# RevoUninstaller.RevoUninstaller
+Microsoft.WindowsTerminal
