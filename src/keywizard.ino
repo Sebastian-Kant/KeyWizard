@@ -218,6 +218,9 @@ std::vector<lv_obj_t*> wingetCheckboxes;     // same index as wingetPrograms
 #define WINGET_MAX_PROGRAMS 150
 void load_winget_repos();
 void send_raw_text(const String& text);
+void send_text_as_keyboard(const char *text);
+void shortcut_timer_cb(lv_timer_t* t);
+int connectToWifi();
 void update_pin_label();
 String rollerfavourite;
 
